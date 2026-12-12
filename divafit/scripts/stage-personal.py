@@ -53,4 +53,7 @@ if len(sys.argv)>5:
                and (r['reason'] or (r['count']>0 and r['rate']>0 and r['rate']*r['count']==r['cents'])) for r in lessons)
     assert len(set(r['id'] for r in lessons))==len(lessons)
     rows.extend(lessons)
-Path(out).write_text(json.dumps(dict(singleton=True,version=0,years=[2026],barter=[str(uuid.UUID(barter))],rows=rows),ensure_ascii=False))
+roster=json.loads(Path(sys.argv[6]).read_text()) if len(sys.argv)>6 else []
+for r in roster:
+    rows.append(dict(kind='member',person='leonardo',id=r['code'],month='2026-01',short=r['short'],name=r['name'],barter=r['barter'],billTo=r['billTo']))
+Path(out).write_text(json.dumps(dict(roster=roster,singleton=True,version=0,years=[2026],barter=[str(uuid.UUID(barter))],rows=rows),ensure_ascii=False))

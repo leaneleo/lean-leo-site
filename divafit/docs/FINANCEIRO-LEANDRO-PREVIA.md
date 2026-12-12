@@ -25,3 +25,11 @@ O comando stage-personal.py agora recebe, após o caminho de saída, a renda men
 A prévia usa resumos mensais de abas individuais. Apenas registros com identificação compatível, quantidade e tarifa positivas e produto igual ao total entram na apuração. Linhas com dúvidas ficam na tabela de conferência. Históricos de faturamento mensal são preservados e excluídos da soma nos meses cobertos. Não criar tarifas vigentes ou aulas em dias inventados. Vincular os cadastros reais e resolver identidades, duplas e fórmulas antes de migrar. A quantidade de ativos reflete abas com aula conferida no mês.
 
 O painel Família considera os dois controles pessoais, a renda familiar complementar e as despesas classificadas como Casa, além de eventuais despesas diretas da família. Cartão e custos pessoais não entram automaticamente como casa. Rever a classificação e os saldos após completar o controle do segundo titular. Validar em homologação antes de qualquer publicação.
+
+## Correção dos cadastros da calculadora
+
+A carga anterior incluía apenas resumos. Passar também o JSON privado de cadastros como sexto argumento de stage-personal.py, após os resumos. Cada pessoa tem um código estável, nome e vetor rates com start e cents. A carga no banco local de teste insere cadastros e tarifas históricas na mesma transação. Só executar na base de teste inicial, sem duplicar dados existentes. Validar grafias, pessoas da grade de horários, composição das duplas e valores vigentes antes da migração. Não inferir tarifa individual da dupla. A agenda exibe os nomes sem tarifa e impede salvar valor individual indefinido.
+
+## Lista confirmada do segundo personal
+
+Usar o arquivo privado de ativos no sexto argumento. O cadastro completo e o rótulo da calculadora são independentes. A permuta aparece no teclado, sem contato de cobrança ou receita. Os valores históricos permanecem separados da lista atual. Usar a versão atualizada de financeiro_fechamentos_nomes.sql antes da preparação dos rascunhos para respeitar recipient_only. A dupla compartilha um destinatário. A tarifa continua pendente de confirmação, sem reaproveitar preço individual. Nenhum envio automático.

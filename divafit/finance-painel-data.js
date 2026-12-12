@@ -48,6 +48,10 @@ export function rateFor(rates,id,day){return rates.filter(r=>r.client_id===id&&r
 export function saudacao(now=new Date()){const h=Number(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(now));return h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite';}
 export function closingDetails(snapshot){
  if(snapshot.format_version!==2)return {text:'Atualize o fechamento para conferir os participantes das aulas.',unresolved:true};
+ if(snapshot.recipient_only&&snapshot.contact&&snapshot.rows?.length){
+  const rows=snapshot.rows.map(r=>({...r,people:[{code:'recipient',name:snapshot.contact,recipient:true}]}));
+  return closingDetails({...snapshot,recipient_only:false,rows});
+ }
  const rows=snapshot.rows??[],lines=[],compact=[],count=n=>`${n} ${n===1?'aula':'aulas'}`;
  if(rows.length&&rows.every(r=>!r.service&&!r.unresolved&&r.people?.length===1&&r.people[0].code===rows[0].people?.[0]?.code)){const quantity=rows.reduce((sum,r)=>sum+(r.quantity??0),0);return {text:quantity?`${rows[0].people[0].name} teve ${count(quantity)}.`:'',unresolved:false};}
  let unresolved=false;
@@ -99,11 +103,13 @@ export function calculatorPeople(data,contacts,bucket,all=false){
  const confirmed=contacts.filter(c=>c.bucket===bucket&&c.source?.calculator?.active===true&&c.source.calculator.kind==='pessoa');
  const codes=new Set(confirmed.length?confirmed.flatMap(c=>c.source.calculator.people):contacts.filter(c=>c.bucket===bucket).flatMap(c=>[c.name,...c.client_codes]));
  return clients.filter(c=>{
+  if(bucket==='leonardo'&&clients.some(x=>x.member))return Boolean(c.member)||(!c.code.startsWith('sheet-person-')&&all);
+  if(bucket==='leonardo'&&c.code?.startsWith('sheet-person-'))return true;
   if(!data.rates.some(r=>r.client_id===c.id))return false;
   if(/\d$/.test(c.code)||/^(laboral|lab|avaliação|avaliacao)/i.test(c.code))return false;
   if(clients.some(base=>base.id!==c.id&&normalize(base.code)===normalize(c.code.slice(0,-1))&&/[AR]$/.test(c.code)))return false;
   return all||!codes.size||codes.has(c.code);
- }).map(c=>({...c,label:c.name})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR'));
+ }).map(c=>({...c,label:c.member?.short||c.name})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR'));
 }
 export function studentRateRows(data,contacts,bucket,day){
  const clients=(data.clients??[]).filter(c=>c.bucket===bucket&&!c.archived),rules=contacts.filter(c=>c.bucket===bucket&&c.source?.calculator?.active===true&&c.source.calculator.starts_on<=day),configured=contacts.some(c=>c.bucket===bucket&&typeof c.source?.calculator?.active==='boolean');
@@ -116,6 +122,7 @@ export function studentRateRows(data,contacts,bucket,day){
   for(const code of rule.people??[])add(code,label(code),'pessoa');
   for(const [size,code]of Object.entries(rule.tariffs??{})){if(!['2','3'].includes(size))continue;add(code,'Grupo de '+(rule.people??[]).map(label).join(', ')+' · '+(size==='2'?'dupla':'trio'),'grupo');}
  }
+ if(bucket==="leonardo")for(const c of clients.filter(c=>c.code?.startsWith("sheet-person-")))add(c.code,c.name,"pessoa");
  if(!configured)for(const c of calculatorPeople(data,contacts,bucket))add(c.code,c.label,'pessoa');
  const order={pessoa:0,grupo:1,servico:2};return rows.sort((a,b)=>order[a.kind]-order[b.kind]||a.label.localeCompare(b.label,'pt-BR'));
 }

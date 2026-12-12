@@ -1,3 +1,11 @@
+## 2026-12-12 · Lista ativa do segundo personal
+
+Nomes curtos no teclado, permuta sem faturamento e rascunho da dupla com destinatário único.
+
+## 2026-12-12 · Calculadora do Leonardo
+
+Cadastro individual na carga de teste e exibição de nomes com tarifa pendente na calculadora e em Alunos e valores.
+
 ## 2026-12-12 · Segundo controle pessoal e família em prévia
 
 Conferência mensal de aulas, custos independentes por titular e totais da casa separados da empresa.

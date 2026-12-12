@@ -11,3 +11,23 @@ with psycopg.connect(host='127.0.0.1',dbname=sys.argv[2]) as db:
     if count!=1 or len(data['barter'])!=1:
         raise ValueError('Rever cadastro de permuta')
     db.execute('insert into private.personal_book select * from jsonb_populate_record(null::private.personal_book,%s)',(Jsonb(data),))
+    for row in data.get('roster',[]):
+        if not row['name'].strip() or not row['code'].startswith('sheet-person-'):
+            raise ValueError('Rever identidade')
+        if db.execute("select 1 from private.finance_clients where bucket='leonardo' and lower(trim(name))=lower(trim(%s))",(row['name'],)).fetchone():
+            raise ValueError('Cadastro já existente. Conferir antes de importar.')
+        client=db.execute("insert into private.finance_clients(bucket,name,code) values ('leonardo',%s,%s) returning id",(row['name'],row['code'])).fetchone()[0]
+        for rate in row['rates']:
+            if not rate['start'].startswith('2026-') or (rate['cents']!=0 if row['barter'] else rate['cents']<=0):
+                raise ValueError('Rever tarifa')
+            db.execute('insert into private.finance_rates(client_id,starts_on,cents) values (%s,%s,%s)',(client,rate['start'],rate['cents']))
+
+    for recipient in {r['billTo'] for r in data.get('roster',[]) if not r['barter']}:
+        members=[r for r in data['roster'] if r['billTo']==recipient and not r['barter']]
+        codes=[r['code'] for r in members]
+        target=next(r['code'] for r in members if r['name']==recipient)
+        closing={'recipient':target}
+        if len(codes)>1:
+            closing['recipient_only']=True
+        source={'calculator':{'kind':'pessoa','people':codes,'active':True,'starts_on':'2026-01-01','bill_to':recipient},'closing':closing}
+        db.execute("insert into private.finance_contacts(bucket,name,address,client_codes,source) values('leonardo',%s,%s,%s,%s)",(recipient,recipient,codes,Jsonb(source)))

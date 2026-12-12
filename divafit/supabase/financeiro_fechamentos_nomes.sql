@@ -26,7 +26,7 @@ declare c private.finance_contacts;s jsonb;n int:=0;begin
    select people,coalesce(service,false) service,unresolved,sum(quantity) filter(where status='confirmado') qty,sum(cents) filter(where status='confirmado') cents,count(*) filter(where status='a_revisar' or unresolved) unknown
    from described group by people,coalesce(service,false),unresolved
   )
-  select jsonb_build_object('format_version',2,'contact',c.name,'address',c.address,'closing',c.closing,'template',c.template,'compact_person',c.source->'closing'->>'compact_person',
+  select jsonb_build_object('format_version',2,'recipient_only',coalesce((c.source->'closing'->>'recipient_only')::boolean,false),'contact',c.name,'address',c.address,'closing',c.closing,'template',c.template,'compact_person',c.source->'closing'->>'compact_person',
    'rows',coalesce(jsonb_agg(jsonb_build_object('people',g.people,'service',g.service,'label',case when g.service then c.name else null end,'unresolved',g.unresolved,'quantity',g.qty,'cents',g.cents,'unknown',g.unknown) order by g.people::text),'[]'),
    'total_cents',coalesce(sum(g.cents),0),'unknown',coalesce(sum(g.unknown),0)) into s from grouped g;
   if jsonb_array_length(s->'rows')=0 then

@@ -22,9 +22,11 @@ export function controlYear(book,year){
  return {monthly,costs:monthly.reduce((n,m)=>n+m.costs,0),extra:monthly.reduce((n,m)=>n+m.extra,0)};
 }
 export function applyBook(data,book){
- const ids=new Set(data.clients.filter(c=>c.bucket==='leandro'&&book.barter.includes(c.id)).map(c=>c.id));
- const entries=data.entries.map(r=>r.bucket==='leandro'&&r.kind==='aula'&&ids.has(r.client_id)?{...r,cents:0,barter:true}:r);
- return {...data,entries,book,barterIds:ids};
+ const members=new Map(book.rows.filter(r=>r.kind==='member'&&r.person==='leonardo').map(r=>[r.id,r]));
+ const clients=data.clients.map(c=>c.bucket==='leonardo'&&members.has(c.code)?{...c,member:members.get(c.code)}:c);
+ const ids=new Set(clients.filter(c=>c.member?.barter||(c.bucket==='leandro'&&book.barter.includes(c.id))).map(c=>c.id));
+ const entries=data.entries.map(r=>r.kind==='aula'&&ids.has(r.client_id)?{...r,cents:0,barter:true}:r);
+ return {...data,clients,entries,book,barterIds:ids};
 }
 
 export const companyLabels={team:'Elisângela',ads:'Tráfego pago',gpt:'ChatGPT',claude:'Claude',other:'Outros'};

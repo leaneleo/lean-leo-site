@@ -53,3 +53,27 @@ test('Família soma renda de três pessoas e só custos de casa dos controles',(
  assert.equal(m.entradas,330);assert.equal(m.saidas,25);assert.equal(m.saldo,305);
  assert.equal(familySummary({book,entries:[]},[],'2026').saidas,80);
 });
+import {calculatorPeople,studentRateRows} from '../finance-painel-data.js';
+test('Lista do segundo personal inclui cadastro sem tarifa e isola os titulares',()=>{
+ const data={rates:[{client_id:'b',starts_on:'2026-01-01',cents:100}],clients:[
+  {id:'a',name:'A',code:'sheet-person-a',bucket:'leonardo'},
+  {id:'b',name:'B',code:'sheet-person-b',bucket:'leonardo'},
+  {id:'c',name:'C',code:'sheet-person-c',bucket:'leandro'},
+  {id:'d',name:'D',code:'sheet-person-d',bucket:'leonardo',archived:true}]};
+ const contacts=[{bucket:'leonardo',source:{calculator:{active:true,kind:'pessoa',people:['sheet-person-b'],starts_on:'2026-01-01'}}}];
+ assert.deepEqual(calculatorPeople(data,contacts,'leonardo').map(x=>x.id),['a','b']);
+ assert.deepEqual(studentRateRows(data,contacts,'leonardo','2026-12-12').map(x=>x.id),['a','b']);
+});
+import {closingText} from '../finance-painel-data.js';
+test('A dupla mantém participantes no registro e só o destinatário na mensagem',()=>{
+ const snapshot={format_version:2,contact:'Titular',recipient_only:true,total_cents:200,rows:[{quantity:2,people:[{name:'Titular',code:'a'},{name:'Participante',code:'b'}]}]};
+ const msg=closingText({snapshot,month:'2026-12-01'});
+ assert.match(msg,/Titular/);assert.doesNotMatch(msg,/Participante/);assert.match(msg,/2 aulas/);
+ assert.equal(snapshot.rows[0].people.length,2);
+});
+test('Permuta do segundo personal aparece com nome curto e conta apenas aula',()=>{
+ const data=applyBook({clients:[{bucket:'leonardo',id:'a',code:'x',name:'Nome completo'}],rates:[],entries:[{bucket:'leonardo',client_id:'a',day:'2026-12-01',kind:'aula',quantity:1,status:'confirmado',cents:12300}]},{barter:[],rows:[{kind:'member',person:'leonardo',id:'x',short:'Nome C',barter:true}]});
+ assert.equal(calculatorPeople(data,[],'leonardo')[0].label,'Nome C');
+ assert.equal(faturamento(data,[],'2026').counts.leonardo,1);
+ assert.equal(faturamento(data,[],'2026').sums.leonardo,0);
+});
