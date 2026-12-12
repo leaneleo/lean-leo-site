@@ -26,3 +26,21 @@ export function applyBook(data,book){
  const entries=data.entries.map(r=>r.bucket==='leandro'&&r.kind==='aula'&&ids.has(r.client_id)?{...r,cents:0,barter:true}:r);
  return {...data,entries,book,barterIds:ids};
 }
+
+export const companyLabels={team:'Elisângela',ads:'Tráfego pago',gpt:'ChatGPT',claude:'Claude',other:'Outros'};
+export function companySummary(book,period){
+ const items=book.rows.filter(r=>r.kind==='company'&&r.month.startsWith(period));
+ const sum=list=>list.reduce((s,r)=>s+r.cents,0);
+ const confirmed=items.filter(r=>!r.pending);
+ return {items,total:sum(confirmed),card:sum(confirmed.filter(r=>r.method==='card')),
+  team:sum(confirmed.filter(r=>r.group==='team')),pending:sum(items.filter(r=>r.pending))};
+}
+// Normalized statement rows only. The user must verify the beneficiary.
+export function pixCandidates(transactions,book){
+ const seen=new Set();
+ return transactions.filter(t=>{
+  if(t.method!=='pix'||t.direction!=='out'||t.status!=='settled'||!t.id||seen.has(t.id)||!Number.isSafeInteger(t.cents)||t.cents<=0)return false;
+  seen.add(t.id);
+  return /^elisangela(?:\s|$)/i.test(String(t.recipient).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+ }).map(t=>({...t,matches:book.rows.filter(r=>r.kind==='company'&&r.group==='team'&&r.month===t.day.slice(0,7)&&r.cents===t.cents).map(r=>r.id)}));
+}

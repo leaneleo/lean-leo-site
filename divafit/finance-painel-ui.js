@@ -1,4 +1,4 @@
-import {applyBook,controlYear,costsAt,positions} from './finance-control.js';
+import {companyLabels,companySummary,applyBook,controlYear,costsAt,positions} from './finance-control.js';
 import {reais,centavos} from './finance-domain.js';
 import {FINANCE_NAMES,MONTHS,EXPENSE_CATEGORIES,familySummary,familySeries,faturamento,annualRevenueToDate,annualSeries,rateFor,closingText,closingDetails,parseClassNames,weekDays,shiftDay,calculatorPeople,studentRateRows,calculatorTap,knownGroupRate,configuredGroupRate,confirmedActivePeople,onlineActivity} from './finance-painel-data.js';
 const e=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -37,7 +37,63 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
  }
  function monthNav(box){const n=e('div',null,'fp-month-nav');n.append(button('‹',()=>moveMonth(-1)),e('strong',MONTHS[Number(month.slice(5))-1]+' '+month.slice(0,4)),button('›',()=>moveMonth(1)));box.append(n);}
  function moveMonth(n){const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);month=d.toISOString().slice(0,7);day=month+'-01';const y=Number(month.slice(0,4));if(y!==year){year=y;mount();}else redraw();}
- function online(box){monthNav(box);if(!category){const totals=faturamento(data,payments(),month),metrics=e('div',null,'fp-stats');stat(metrics,'Faturamento do mês',reais(totals.sums.divafit));const act=onlineActivity(payments(),month);stat(metrics,'Alunos novos',act.fresh);stat(metrics,'Renovações',act.renewals);box.append(metrics);
+ function company(box){
+  const book=data.book,annual=companySummary(book,String(year)),current=companySummary(book,month);
+  const top=e('div',null,'pc-top'),mini=e('div',null,'pc-small');
+  stat(top,'Custos em '+year,reais(annual.total));stat(top,'Elisângela no ano',reais(annual.team));
+  stat(top,'Cartão no ano',reais(annual.card));stat(top,'Excel a conferir',reais(annual.pending));
+  stat(mini,'Custos no mês',reais(current.total));stat(mini,'Cartão no mês',reais(current.card));
+  box.append(top,mini);monthNav(box);
+  const panel=e('section',null,'panel pc-control'),actions=e('div',null,'fp-tabs');
+  box.append(panel);panel.append(e('h3','Lançar custo da empresa'),actions);
+  for(const [group,title] of Object.entries(companyLabels)){
+   actions.append(button(title,()=>edit({kind:'company',group,id:crypto.randomUUID(),name:title,month,method:group==='team'?'pix':group==='other'?'other':'card'}),group==='team'?'primary':'secondary'));
+  }
+  const slot=e('div');panel.append(slot);
+  const paid=current.items.filter(r=>!r.pending);
+  panel.append(e('h4','Pagamentos · '+MONTHS[Number(month.slice(5))-1]));
+  if(!paid.length)panel.append(e('p','Nenhum pagamento confirmado neste mês.'));
+  else table(panel,['Data','Descrição','Meio','Valor',''],paid.map(r=>[dateLabel(r.day),r.name,{pix:'Pix',card:'Cartão',other:'Outro'}[r.method],reais(r.cents),button('Editar',()=>edit(r))]));
+  const pending=annual.items.filter(r=>r.pending);
+  if(pending.length){
+   panel.append(e('h4','Elisângela · conferir com o extrato'),e('p','Estes valores do Excel ficam fora dos totais até você confirmar cada pagamento.'));
+   table(panel,['Mês','Origem','Valor',''],pending.map(r=>[MONTHS[Number(r.month.slice(5))-1],'Excel · '+r.origin,reais(r.cents),button('Conferir',()=>edit(r))]));
+  }
+  function edit(r){
+   const form=e('form',null,'form-grid pc-edit');slot.replaceChildren(form);
+   form.append(e('h3',companyLabels[r.group]+' · '+MONTHS[Number(r.month.slice(5))-1]));
+   const date=input(form,'Data do pagamento','date',r.day||(today().startsWith(r.month)?today():''));
+   date.required=true;date.min=r.month+'-01';date.max=new Date(Number(r.month.slice(0,4)),Number(r.month.slice(5)),0,12).toISOString().slice(0,10);
+   const name=input(form,'Descrição','text',r.name);name.maxLength=100;name.required=true;
+   const method=select(form,'Forma de pagamento',[['','Selecione'],['pix','Pix'],['card','Cartão da empresa'],['other','Outro']]);
+   method.required=true;method.value=r.pending?'':r.method;
+   const amount=input(form,'Valor pago (R$)','text',r.cents?(r.cents/100).toFixed(2).replace('.',','):'');
+   amount.inputMode='decimal';amount.required=true;
+   const save=e('button',r.pending?'Confirmar pagamento':'Salvar pagamento','primary'),msg=e('p');save.type='submit';
+   form.append(save,button('Cancelar',()=>slot.replaceChildren()),msg);amount.focus();
+   form.onsubmit=async ev=>{
+    ev.preventDefault();if(save.disabled)return;
+    try{
+     const cents=centavos(amount.value);
+     if(!cents||!name.value.trim()||!date.value.startsWith(r.month)||!method.value)throw Error('Confira a data, o meio de pagamento e o valor.');
+     const duplicate=annual.items.find(x=>x.id!==r.id&&x.month===r.month&&x.cents===cents&&x.group===r.group&&(x.pending||x.day===date.value));
+     if(duplicate?.pending)throw Error('Há um valor igual no Excel. Use Conferir na lista abaixo.');
+     if(duplicate&&!confirm('Já existe um pagamento desta categoria com a mesma data e valor. É outro pagamento?'))return;
+     save.disabled=true;
+     await api.savePersonalRow({...r,day:date.value,method:method.value,name:name.value.trim(),cents,pending:false},book.version);
+     month=r.month;day=date.value;await mount();
+    }catch(err){msg.textContent=err.message;save.disabled=false;}
+   };
+  }
+ }
+ function online(box){
+  if(data.book&&(!category||category==='company')){
+   const tabs=e('div',null,'fp-tabs');
+   for(const [k,label] of [[null,'Receitas'],['company','Custos da empresa · CNPJ']])tabs.append(button(label,()=>{category=k;redraw();},category===k?'primary':'secondary'));
+   box.append(tabs);
+   if(category==='company')return company(box);
+  }
+  monthNav(box);if(!category){const totals=faturamento(data,payments(),month),metrics=e('div',null,'fp-stats');stat(metrics,'Faturamento do mês',reais(totals.sums.divafit));const act=onlineActivity(payments(),month);stat(metrics,'Alunos novos',act.fresh);stat(metrics,'Renovações',act.renewals);box.append(metrics);
    const products=e('div',null,'fp-product-grid');for(const [key,label]of [['consultoria','Consultoria Online'],['desafio','Desafio DIVAFIT'],['ebooks','E-books'],['emagreciencia','Emagreciência'],['verao','Verão sem lesão']]){const b=button('',()=>{category=key;redraw();},'fp-product');b.append(e('h3',label),e('small',(catalog.products??[]).filter(p=>p.category===key).length+' oferta(s)'),e('span','↗'));products.append(b);}box.append(products);
    const integration=e('section',null,'panel fp-integration');integration.append(e('h3','InfinitePay'),e('p',catalog.provider?'Conta '+catalog.provider.handle+' · checkout integrado identificado':'Conexão pendente'),e('small','Pagamentos do checkout são confirmados pelo provedor. Extrato completo ainda não sincronizado.'));box.append(integration);paymentList(box);return;}
   const names={consultoria:'Consultoria Online',desafio:'Desafio DIVAFIT',ebooks:'E-books',emagreciencia:'Emagreciência',verao:'Verão sem lesão'};box.append(e('h3',names[category]));const grid=e('div',null,'fp-product-grid');for(const p of (catalog.products??[]).filter(p=>p.category===category)){const card=e('article',null,'panel fp-offer');card.append(e('h3',p.name),e('strong',p.price_cents==null?'Preço a definir':reais(p.price_cents)),e('p',p.duration));const ul=e('ul');for(const d of p.deliverables??[])ul.append(e('li',d));card.append(ul);if(p.notes)card.append(e('small',p.notes,'muted'));if(p.checkout_url){const a=e('a','Página de checkout');a.href=p.checkout_url;a.target='_blank';a.rel='noopener';card.append(a);}card.append(button('Editar',()=>productEditor(box,p)));grid.append(card);}box.append(grid,button('Adicionar produto',()=>productEditor(box,null)));

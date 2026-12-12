@@ -13,3 +13,7 @@ Aplicar supabase/personal_book.sql em homologação e carregar o JSON pelo parâ
 Renda soma aulas e outras entradas da planilha. Os relatórios de vendas online permanecem separados. Custos pessoais excluem itens em conferência. Conferir titularidade e eventual duplicidade de extras com a empresa. Faturas fora da fórmula mensal permanecem destacadas. Investimentos mostram o último saldo por produto, sem somar rendimentos novamente. O carregamento considera somente o saldo mais recente. O valor do cartão exige lançamento mensal. Fixos atravessam a virada de ano e podem ser zerados na competência inicial da mudança. As alterações do controle não atualizam a área Família nesta etapa.
 
 Validação local com node --test tests/finance*.mjs. A falha de copy-summary.test.mjs também ocorre na base original.
+
+## Etapa 2 · empresa
+
+A aba de custos do CNPJ na área Le&LeoFit usa linhas company. A carga inicial separa as referências da equipe do Excel sem contabilizá-las como pagas antes da conferência. A base original não foi modificada. Regenerar a carga inicial com a versão atual do script. O filtro pixCandidates recebe movimentos já normalizados e só sugere candidatos. Não há arquivo de extrato disponível para validar o formato ou identificar o favorecido real. Não enviar pagamentos nem importar automaticamente.

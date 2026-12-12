@@ -1,3 +1,7 @@
+## 2026-12-12 · Custos da empresa em prévia
+
+Pagamentos da equipe, despesas do cartão, conferência de referências do Excel e separação do CPF.
+
 ## 2026-12-12 · Financeiro pessoal em prévia
 
 Controle mensal, indicadores anuais, posição de investimentos, permuta e avanço após registro. Carga privada pendente de homologação. Ver docs/FINANCEIRO-LEANDRO-PREVIA.md.

@@ -34,6 +34,9 @@ for m,i in enumerate([5,25,45,64,85,106,125,145,165,185,205,225],1):
             if not excluded: check+=money(x)
             area='Casa' if name in ('Aluguel','Equatorial','Saneago','Claronet','IPTU') else 'Pessoal'
             pending=excluded or name in ('Elisângela','Elisangela','MEI','Mentoria Express')
+            if name in ('Elisângela','Elisangela'):
+                add('company','team-'+month,'Elisângela',money(x),group='team',pending=True,method='unknown',origin=f'E{j}')
+                continue
             add('review' if pending else 'cost',col+str(name),str(name),money(x),area=area,mode='fixed' if fixed else 'monthly' if card else 'variable',origin=f'{val}{j}',excluded=excluded)
     expected=money(s[('D' if m<=2 else 'H')+str(i)].value)
     assert check==expected,(month,check,expected)

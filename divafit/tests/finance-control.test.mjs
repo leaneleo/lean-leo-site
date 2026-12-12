@@ -20,3 +20,21 @@ test('Último saldo sem somar rendimento duas vezes',()=>{
  assert.equal(positions(book,2026)[0].cents,2);
  assert.equal(shiftDay('2026-12-31',1),'2027-01-01');
 });
+import {companySummary,pixCandidates} from '../finance-control.js';
+test('CNPJ mantém pendências e gastos pessoais fora do total pago',()=>{
+ const rows=[{kind:'company',id:'a',pending:true,cents:110,month:'2026-01',group:'team'},
+ {kind:'company',id:'b',method:'card',group:'ads',month:'2026-01',cents:220},cost('c','2026-01',550)];
+ assert.equal(companySummary({rows},'2026').total,220);
+ assert.equal(companySummary({rows},'2026-01').pending,110);
+ assert.equal(companySummary({rows},'2026').card,220);
+ assert.equal(controlYear({rows},2026).costs,6600);
+ rows[0].pending=false;
+ assert.equal(companySummary({rows},'2026').total,330);
+ assert.equal(companySummary({rows},'2026-02').total,0);
+});
+test('Pix só sinaliza saídas liquidadas, sem duplicar ou gravar',()=>{
+ const t={recipient:'Elisângela Silva',id:'a',day:'2026-01-01',method:'pix',direction:'out',status:'settled',cents:110};
+ const book={rows:[{kind:'company',id:'ref',month:'2026-01',group:'team',cents:110,pending:true}]};
+ const hits=pixCandidates([t,t,{...t,id:'b',direction:'in'},{...t,id:'c',status:'failed'},{...t,id:'d',recipient:'Outra'}],book);
+ assert.equal(hits.length,1);assert.deepEqual(hits[0].matches,['ref']);assert.equal(book.rows[0].pending,true);
+});
