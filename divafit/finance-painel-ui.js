@@ -1,3 +1,4 @@
+import {applyBook,controlYear,costsAt,positions} from './finance-control.js';
 import {reais,centavos} from './finance-domain.js';
 import {FINANCE_NAMES,MONTHS,EXPENSE_CATEGORIES,familySummary,familySeries,faturamento,annualRevenueToDate,annualSeries,rateFor,closingText,closingDetails,parseClassNames,weekDays,shiftDay,calculatorPeople,studentRateRows,calculatorTap,knownGroupRate,configuredGroupRate,confirmedActivePeople,onlineActivity} from './finance-painel-data.js';
 const e=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -19,7 +20,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
  const cache=new Map(),home=()=>{page='home';category=null;tab='agenda';};
  const clear=()=>{generation++;data=null;catalog=null;cache.clear();home();document.querySelector('#family-finance')?.replaceChildren();};
  async function mount(){const box=document.querySelector('#family-finance');if(!box)return;if(!isAdmin())return clear();const g=++generation;box.replaceChildren(e('p','Carregando…','muted'));
-  try{const [d,c]=await Promise.all([api.financeWorkspace(year),api.financeCatalog()]);if(g!==generation||!isAdmin()||!box.isConnected)return;data=d;catalog=c;cache.set(year,d);if(page!=='home'&&page!=='divafit'&&Number(day.slice(0,4))!==year){const other=await api.financeWorkspace(Number(day.slice(0,4)));if(g!==generation||!isAdmin())return;cache.set(Number(day.slice(0,4)),other);}draw(box);}catch(err){if(g===generation&&isAdmin())box.replaceChildren(e('p','Não foi possível carregar: '+err.message));}
+  try{const [raw,c,book]=await Promise.all([api.financeWorkspace(year),api.financeCatalog(),api.personalBook?.()]);if(g!==generation||!isAdmin()||!box.isConnected)return;const d=book?applyBook(raw,book):raw;data=d;catalog=c;cache.set(year,d);if(page!=='home'&&page!=='divafit'&&Number(day.slice(0,4))!==year){const other=await api.financeWorkspace(Number(day.slice(0,4)));if(g!==generation||!isAdmin())return;cache.set(Number(day.slice(0,4)),other);}draw(box);}catch(err){if(g===generation&&isAdmin())box.replaceChildren(e('p','Não foi possível carregar: '+err.message));}
  }
  function redraw(){const box=document.querySelector('#family-finance');if(box&&isAdmin()&&data)draw(box);}
  function draw(box){box.replaceChildren();box.className='finance-painel';if(page!=='home'){const head=e('div',null,'fp-back');head.append(button('Voltar',()=>{if(page==='divafit'&&category){category=null;redraw();return;}home();redraw();}),e('h2',FINANCE_NAMES[page]));box.append(head);}
@@ -35,7 +36,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
   if(Object.values(annual.pending).some(Boolean))box.append(e('small','Há marcações da planilha para conferir; valores desconhecidos ficam fora do gráfico.','muted'));
  }
  function monthNav(box){const n=e('div',null,'fp-month-nav');n.append(button('‹',()=>moveMonth(-1)),e('strong',MONTHS[Number(month.slice(5))-1]+' '+month.slice(0,4)),button('›',()=>moveMonth(1)));box.append(n);}
- function moveMonth(n){const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);month=d.toISOString().slice(0,7);const y=Number(month.slice(0,4));if(y!==year){year=y;mount();}else redraw();}
+ function moveMonth(n){const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);month=d.toISOString().slice(0,7);day=month+'-01';const y=Number(month.slice(0,4));if(y!==year){year=y;mount();}else redraw();}
  function online(box){monthNav(box);if(!category){const totals=faturamento(data,payments(),month),metrics=e('div',null,'fp-stats');stat(metrics,'Faturamento do mês',reais(totals.sums.divafit));const act=onlineActivity(payments(),month);stat(metrics,'Alunos novos',act.fresh);stat(metrics,'Renovações',act.renewals);box.append(metrics);
    const products=e('div',null,'fp-product-grid');for(const [key,label]of [['consultoria','Consultoria Online'],['desafio','Desafio DIVAFIT'],['ebooks','E-books'],['emagreciencia','Emagreciência'],['verao','Verão sem lesão']]){const b=button('',()=>{category=key;redraw();},'fp-product');b.append(e('h3',label),e('small',(catalog.products??[]).filter(p=>p.category===key).length+' oferta(s)'),e('span','↗'));products.append(b);}box.append(products);
    const integration=e('section',null,'panel fp-integration');integration.append(e('h3','InfinitePay'),e('p',catalog.provider?'Conta '+catalog.provider.handle+' · checkout integrado identificado':'Conexão pendente'),e('small','Pagamentos do checkout são confirmados pelo provedor. Extrato completo ainda não sincronizado.'));box.append(integration);paymentList(box);return;}
@@ -45,14 +46,92 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
  function productEditor(box,p){const section=e('section',null,'panel fp-editor'),form=e('form',null,'form-grid');section.append(e('h3',p?'Editar oferta':'Nova oferta'));if(p?.checkout_plan)section.append(e('p','Alterações ficam no catálogo para conferência. O checkout atual mantém o preço publicado.','muted'));const name=input(form,'Nome','text',p?.name??''),duration=input(form,'Duração','text',p?.duration??''),price=input(form,'Preço (R$)','text',p?.price_cents==null?'':String(p.price_cents/100)),pix=input(form,'Pix (R$)','text',p?.pix_cents==null?'':String(p.pix_cents/100)),deliver=input(form,'Entregáveis — um por linha','textarea',(p?.deliverables??[]).join('\n')),notes=input(form,'Observações','textarea',p?.notes??''),url=input(form,'Checkout','url',p?.checkout_url??'');name.required=true;const submit=e('button','Salvar','primary'),msg=e('p');submit.type='submit';form.append(submit,button('Cancelar',()=>redraw()),msg);section.append(form);box.prepend(section);
   form.addEventListener('submit',async ev=>{ev.preventDefault();submit.disabled=true;try{await api.financeProductSave({p_id:p?.id??null,p_version:p?.version??null,p_data:{name:name.value.trim(),category:p?.category??category,duration:duration.value,price_cents:price.value.trim()?centavos(price.value):null,pix_cents:pix.value.trim()?centavos(pix.value):null,deliverables:deliver.value.split('\n').map(s=>s.trim()).filter(Boolean),notes:notes.value,checkout_url:url.value.trim()||null}});notice('Oferta salva para conferência.');await mount();}catch(err){msg.textContent=err.message;submit.disabled=false;}});
  }
- function personal(box){const annual=faturamento(data,payments(),String(year)),monthly=faturamento(data,payments(),month),metrics=e('div',null,'fp-stats');stat(metrics,'Renda de '+year,reais(annual.sums[page]));stat(metrics,'Alunos ativos',confirmedActivePeople(catalog.contacts??[],page)??'A confirmar');metrics.lastElementChild.title='Pessoas confirmadas por Leandro. Modalidades, responsáveis pela cobrança e Laboral não são contados como alunos.';stat(metrics,'Aulas dadas no mês',monthly.counts[page]);stat(metrics,'Faturamento do mês',reais(monthly.sums[page]));box.append(metrics);monthNav(box);
-  const tabs=e('div',null,'fp-tabs');for(const [key,label]of [['agenda','Agenda'],['alunos','Alunos e valores'],['fechamentos','Fechamentos']])tabs.append(button(label,()=>{tab=key;redraw();},tab===key?'primary':'secondary'));box.append(tabs);
-  if(page==='leonardo'&&!data.clients.some(c=>c.bucket==='leonardo'))box.append(e('p','Aguardando a planilha do Leonardo. Os valores do Leandro não serão copiados.','muted'));
-  if(tab==='agenda')agenda(box);if(tab==='alunos')students(box);if(tab==='fechamentos')closings(box);
+ function personalTop(box,annual,monthly){
+  const book=data.book,head=box.querySelector('.fp-back');
+  const years=new Set([year,...book.years,...book.rows.map(r=>Number(r.month.slice(0,4)))]);
+  for(const y of [...years].sort()){
+   const b=button(String(y),()=>{year=y;month=y+month.slice(4);day=month+'-01';mount();},'pc-year');
+   b.setAttribute('aria-pressed',String(y===year));head.append(b);
+  }
+  const totals=controlYear(book,year),income=annual.sums.leandro+totals.extra;
+  const top=e('div',null,'pc-top'),small=e('div',null,'pc-small');
+  stat(top,'Renda',reais(income));stat(top,'Custos',reais(totals.costs));stat(top,'Lucro',reais(income-totals.costs));
+  const assets=positions(book,year),open=button('',()=>{tab=tab==='assets'?'agenda':'assets';redraw();},'fp-stat pc-assets');
+  open.append(e('small','Investimentos ↗'),e('strong',assets.length?reais(assets.reduce((n,r)=>n+r.cents,0)):'Sem saldo'));
+  top.append(open);box.append(top);
+  stat(small,'Faturamento do mês',reais(monthly.sums.leandro));
+  stat(small,'Alunos ativos',confirmedActivePeople(catalog.contacts??[],page)??'A confirmar');
+  box.append(small);monthNav(box);
+  if(book.rows.some(r=>r.kind==='review'&&r.month.startsWith(String(year))))box.append(e('small','Parcial · Confira as despesas separadas em Controle. Investimentos de todos os titulares ficam fora da renda.','pc-note'));
+  if(tab==='assets'){
+   const panel=e('section',null,'panel');box.append(panel);panel.append(e('h3','Investimentos · saldos do ano'));
+   table(panel,['Investimento','Titular','Saldo','Rendimento',''],assets.map(r=>[r.name,r.owner,reais(r.cents),r.yield==null?'Não informado':reais(r.yield),button('Atualizar',()=>editor(panel,r))]));
+  }
  }
- async function setDay(next){day=next;const y=Number(day.slice(0,4));if(!cache.has(y)){try{cache.set(y,await api.financeWorkspace(y));}catch(err){notice(err.message,'error');return;}}redraw();}
+ function editor(box,r){
+  box.querySelector('.pc-edit')?.remove();
+  const f=e('form',null,'panel form-grid pc-edit'),asset=r.kind==='asset';
+  const targetMonth=asset&&month<r.month?r.month:month;
+  f.append(e('h3',(asset?r.name:'Lançamento')+' · '+targetMonth.split('-').reverse().join('/')));
+  const name=input(f,'Descrição','text',r.name);name.required=true;name.maxLength=100;name.readOnly=asset;
+  const val=input(f,asset?'Saldo atualizado (R$)':'Valor (R$)','text',r.cents==null?'':(r.cents/100).toFixed(2).replace('.',','));
+  val.inputMode='decimal';val.required=true;
+  let area,mode,gain;
+  if(r.kind==='cost'){
+   area=select(f,'Grupo',[['Casa','Casa'],['Pessoal','Pessoal']]);area.value=r.area;
+   mode=select(f,'Tipo',[['fixed','Fixo · repetir até editar'],['monthly','Fixo · valor mensal'],['variable','Variável']]);mode.value=r.mode;
+  }
+  if(asset)gain=input(f,'Rendimento do mês (R$)','text',r.yield==null||targetMonth!==r.month?'':String(r.yield/100));
+  const submit=e('button','Salvar','primary'),msg=e('p');submit.type='submit';
+  f.append(submit,button('Voltar',()=>f.remove()),msg);box.append(f);val.focus();
+  f.onsubmit=async ev=>{
+   ev.preventDefault();if(submit.disabled)return;
+   try{
+    const row={...r,name:name.value.trim(),month:targetMonth,cents:centavos(val.value)};
+    if(!row.name)throw Error('Informe a descrição.');
+    if(area)Object.assign(row,{area:area.value,mode:mode.value});
+    if(asset)row.yield=(gain.value.startsWith('-')?-1:1)*centavos(gain.value.replace(/^-/,''));
+    submit.disabled=true;await api.savePersonalRow(row,data.book.version);await mount();
+   }catch(err){msg.textContent=err.message;submit.disabled=false;}
+  };
+ }
+ function control(box,monthly){
+  const book=data.book,rows=book.rows.filter(r=>r.month===month),costs=costsAt(book,month);
+  const section=e('section',null,'panel pc-control');box.append(section);
+  const current=controlYear(book,year).monthly[Number(month.slice(5))-1];
+  section.append(e('h3','Controle · '+MONTHS[Number(month.slice(5))-1]),e('p','Entradas '+reais(monthly.sums.leandro+current.extra)+' · Custos '+reais(current.costs)+' · Saldo '+reais(monthly.sums.leandro+current.extra-current.costs)));
+  const actions=e('div',null,'fp-tabs');section.append(actions);
+  for(const [label,kind,name,mode] of [['+ Custo','cost','','variable'],['Cartão de crédito','cost','Cartão de crédito','monthly'],['+ Entrada','extra','','variable']]){
+   actions.append(button(label,()=>editor(section,{id:crypto.randomUUID(),kind,name,mode,area:'Pessoal'})));
+  }
+  const presets={Casa:['Aluguel','Equatorial','Saneago','Claronet','IPTU'],Pessoal:['Smart','CiaCorpo','IPVA','TIM Beta','Combustível']};
+  for(const area of ['Casa','Pessoal','Outras entradas']){
+   const list=area==='Outras entradas'?rows.filter(r=>r.kind==='extra'):costs.filter(r=>r.area===area);
+   section.append(e('h4',area+' · '+reais(list.reduce((n,r)=>n+r.cents,0))));
+   for(const name of presets[area]??[])if(!list.some(r=>r.name===name))list.push({id:'B'+name,name,area,mode:'fixed',kind:'cost'});
+   if(area==='Pessoal')for(const r of book.rows.filter(r=>r.kind==='cost'&&r.mode==='monthly'&&r.month<month))if(!list.some(x=>x.id===r.id))list.push({...r,cents:null});
+   table(section,['Descrição','Tipo','Valor',''],list.map(r=>[r.name,r.kind==='extra'?'Entrada':({fixed:'Fixo',monthly:'Fixo mensal',variable:'Variável'})[r.mode],r.cents==null?'—':reais(r.cents),button(r.cents==null?'Lançar':'Editar',()=>editor(section,r))]));
+  }
+  const review=rows.filter(r=>r.kind==='review');
+  if(review.length){
+   section.append(e('h4','A conferir · fora do total pessoal'));
+   table(section,['Item','Valor','Motivo'],review.map(r=>[r.name,reais(r.cents),r.excluded?'Fora da soma do Excel':'Conferir CPF ou CNPJ']));
+  }
+ }
+ function personal(box){const annual=faturamento(data,payments(),String(year)),monthly=faturamento(data,payments(),month),metrics=e('div',null,'fp-stats');const own=page==='leandro'&&data.book;if(own)personalTop(box,annual,monthly);else{stat(metrics,'Renda de '+year,reais(annual.sums[page]));stat(metrics,'Alunos ativos',confirmedActivePeople(catalog.contacts??[],page)??'A confirmar');metrics.lastElementChild.title='Pessoas confirmadas por Leandro. Modalidades, responsáveis pela cobrança e Laboral não são contados como alunos.';stat(metrics,'Aulas dadas no mês',monthly.counts[page]);stat(metrics,'Faturamento do mês',reais(monthly.sums[page]));box.append(metrics);monthNav(box);}
+  const tabs=e('div',null,'fp-tabs');for(const [key,label]of [['agenda','Agenda'],['alunos','Alunos e valores'],['fechamentos',own?'Mensagens':'Fechamentos'],...(own?[['controle','Controle']]:[])])tabs.append(button(label,()=>{tab=key;redraw();},tab===key?'primary':'secondary'));box.append(tabs);
+  if(page==='leonardo'&&!data.clients.some(c=>c.bucket==='leonardo'))box.append(e('p','Aguardando a planilha do Leonardo. Os valores do Leandro não serão copiados.','muted'));
+  if(own&&tab==='controle')control(box,monthly);if(tab==='agenda')agenda(box);if(tab==='alunos')students(box);if(tab==='fechamentos')closings(box);
+ }
+ async function setDay(next){day=next;month=day.slice(0,7);if(year!==Number(month.slice(0,4))){year=Number(month.slice(0,4));return mount();}const y=Number(day.slice(0,4));if(!cache.has(y)){try{cache.set(y,await api.financeWorkspace(y));}catch(err){notice(err.message,'error');return;}}redraw();}
  function agenda(box){const controls=e('div',null,'fp-week-heading');controls.append(button('‹ Semana',()=>setDay(shiftDay(day,-7))),e('h3','Registro diário'),button('Semana ›',()=>setDay(shiftDay(day,7))));box.append(controls);const week=e('div',null,'fp-week'),calendarData=[...cache.values()].flatMap(d=>d.entries);
-  for(const [i,date]of weekDays(day).entries()){const entries=calendarData.filter(v=>v.bucket===page&&v.day===date&&v.kind==='aula'&&v.status==='confirmado'),b=button('',()=>setDay(date),'fp-day'+(date===day?' selected':''));b.append(e('small',['Seg','Ter','Qua','Qui','Sex'][i]),e('strong',date.slice(8)),e('small',entries.length+' aula(s)'));week.append(b);}box.append(week,e('h3',dateLabel(day)));
+  for(const [i,date]of weekDays(day).entries()){const grid=page==='leandro'&&data.book?.rows.find(r=>r.kind==='reconciled'&&r.month===date.slice(0,7))?.grid;const entries=grid?grid.filter(r=>r.day===Number(date.slice(8))):calendarData.filter(v=>v.bucket===page&&v.day===date&&v.kind==='aula'&&v.status==='confirmado'),b=button('',()=>setDay(date),'fp-day'+(date===day?' selected':''));b.append(e('small',['Seg','Ter','Qua','Qui','Sex'][i]),e('strong',date.slice(8)),e('small',entries.length+' aula(s)'));week.append(b);}box.append(week,e('h3',dateLabel(day)));
+  const closed=page==='leandro'&&data.book?.rows.find(r=>r.kind==='reconciled'&&r.month===month);
+  if(closed){
+   box.append(e('p','Fechamento do Excel · '+closed.count+' aulas · '+reais(closed.cents)+' · '+closed.grid.length+' marcações na grade.'));
+   table(box,['Dia','Registro do Excel'],closed.grid.filter(r=>r.day===Number(day.slice(8))).map(r=>[dateLabel(day),r.label]));
+   return;
+  }
   const form=e('form',null,'panel fp-calculator'),display=e('div',null,'fp-calc-display'),pad=e('div',null,'fp-calc-pad'),toolbar=e('div',null,'fp-calc-toolbar'),total=e('strong'),message=e('p',null,'muted');
   form.dataset.financeCalculator='true';display.setAttribute('aria-live','polite');display.setAttribute('aria-label','Atendimentos selecionados');
   let groups=[],tariffs=new Map(),joining=false,all=false,request=crypto.randomUUID(),busySave=false;
@@ -64,7 +143,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
    if(!groups.length)display.append(e('p','Toque nos nomes de quem treinou.','muted'));
    groups.forEach((members,index)=>{const row=e('div',null,'fp-calc-row'),signature=[...members].sort().join('|');row.append(e('span',members.map(label).join(' + '),'fp-calc-names'));
     let client=members[0];if(members.length>1){client=tariffs.get(signature)||configuredGroupRate(data,catalog.contacts??[],page,members,day)||knownGroupRate(calendarData,members,day);const options=[['','Escolha a tarifa cadastrada'],...data.clients.filter(c=>c.bucket===page&&rateFor(data.rates,c.id,day)!==null).map(c=>[c.id,c.name+' · '+reais(rateFor(data.rates,c.id,day))])];if(!configuredGroupRate(data,catalog.contacts??[],page,members,day)){const choice=select(row,members.length===2?'Tarifa da dupla':'Tarifa do trio',options);choice.value=client||'';choice.addEventListener('change',()=>{tariffs.set(signature,choice.value);drawCalc();});}}
-    const value=client?rateFor(data.rates,client,day):null;if(value===null)ready=false;else sum+=value;row.append(e('strong',value===null?'Escolher valor':reais(value)),button('×',()=>{groups.splice(index,1);joining=false;drawCalc();},'fp-calc-remove'));row.lastElementChild.setAttribute('aria-label','Remover '+members.map(label).join(' + '));display.append(row);
+    const value=data.barterIds?.has(client)?0:client?rateFor(data.rates,client,day):null;if(value===null)ready=false;else sum+=value;row.append(e('strong',value===null?'Escolher valor':reais(value)),button('×',()=>{groups.splice(index,1);joining=false;drawCalc();},'fp-calc-remove'));row.lastElementChild.setAttribute('aria-label','Remover '+members.map(label).join(' + '));display.append(row);
    });
    for(const person of people()){const selected=groups.some(g=>g.includes(person.id)),key=button(person.label,()=>{try{groups=calculatorTap(groups,person.id,joining);joining=false;drawCalc();}catch(err){message.textContent=err.message;}},'fp-calc-key'+(selected?' selected':''));key.disabled=selected||recorded.has(person.id);key.setAttribute('aria-pressed',String(selected));if(recorded.has(person.id))key.append(e('small','Registrado'));pad.append(key);}
    plus.classList.toggle('selected',joining);plus.setAttribute('aria-pressed',String(joining));total.textContent=reais(sum);save.disabled=!ready||joining||day>today()||busySave;if(joining)message.textContent='Agora toque em quem treinou junto.';
@@ -73,7 +152,11 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
   const services=e('details');services.append(e('summary','Outros atendimentos'));for(const c of data.clients.filter(c=>c.bucket===page&&/^laboral$/i.test(c.code)&&rateFor(data.rates,c.id,day)!==null)){const b=button(c.name,()=>{try{groups=calculatorTap(groups,c.id);joining=false;drawCalc();}catch(err){message.textContent=err.message;}});services.append(b);}
   const more=button('Outros nomes da planilha',()=>{all=!all;more.textContent=all?'Lista atual da planilha':'Outros nomes da planilha';drawCalc();},'text-button');
   form.append(display,message,pad,more,toolbar);box.append(form);drawCalc();
-  form.addEventListener('submit',async ev=>{ev.preventDefault();if(save.disabled||busySave)return;busySave=true;save.disabled=true;const items=groups.map(members=>({client_id:members.length===1?members[0]:tariffs.get([...members].sort().join('|'))||configuredGroupRate(data,catalog.contacts??[],page,members,day)||knownGroupRate(calendarData,members,day),participants:members,note:members.length>1?'Atendimento em grupo: '+members.map(label).join(' + '):''}));try{await api.financeClassesRegister({p_request:request,p_bucket:page,p_day:day,p_items:items});cache.clear();notice('Atendimentos registrados em '+dateLabel(day)+'.');await mount();}catch(err){busySave=false;message.textContent=err.message;drawCalc();message.textContent=err.message;}});
+  form.addEventListener('submit',async ev=>{ev.preventDefault();if(save.disabled||busySave)return;busySave=true;save.disabled=true;const items=groups.map(members=>({client_id:members.length===1?members[0]:tariffs.get([...members].sort().join('|'))||configuredGroupRate(data,catalog.contacts??[],page,members,day)||knownGroupRate(calendarData,members,day),participants:members,note:members.length>1?'Atendimento em grupo: '+members.map(label).join(' + '):''}));const savedDay=day,savedPage=page;try{await api.financeClassesRegister({p_request:request,p_bucket:page,p_day:day,p_items:items});cache.clear();notice('Atendimentos registrados em '+dateLabel(savedDay)+'.');
+ if(page===savedPage&&day===savedDay&&tab==='agenda'&&form.isConnected){
+  day=shiftDay(savedDay,1);month=day.slice(0,7);year=Number(day.slice(0,4));
+ }
+ if(isAdmin())await mount();}catch(err){busySave=false;message.textContent=err.message;drawCalc();message.textContent=err.message;}});
   const records=calendarData.filter(v=>v.bucket===page&&v.day===day&&v.kind==='aula'&&!v.archived&&v.status!=='cancelado');if(records.length)table(box,['Atendimento','Valor','Situação',''],records.map(v=>[v.source?.participants?.length?v.source.participants.map(label).join(' + '):data.clients.find(c=>c.id===v.client_id)?.name||'Modalidade',reais(v.cents),v.status==='a_revisar'?'A conferir':v.status,button('Cancelar',async()=>{if(!confirm('Cancelar este registro, preservando o histórico?'))return;try{await api.financeEntryCancel({p_id:v.id,p_version:v.version});cache.clear();await mount();}catch(err){notice(err.message,'error');}})]));
  }
  function students(box){const rows=studentRateRows(data,catalog.contacts??[],page,today());table(box,['Aluno / atendimento','Valor vigente',''],rows.map(c=>[c.label,reais(rateFor(data.rates,c.id,today())),button('Reajustar',()=>{const f=e('form',null,'panel form-grid'),v=input(f,'Novo valor da aula (R$)'),d=input(f,'Válido a partir de','date',today()),b=e('button','Salvar reajuste','primary'),msg=e('p');b.type='submit';f.append(b,button('Cancelar',()=>redraw()),msg);box.prepend(f);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await api.financeRateSave({p_client:c.id,p_day:d.value,p_cents:centavos(v.value)});await mount();notice('Nova vigência salva; aulas anteriores preservadas.');}catch(err){msg.textContent=err.message;b.disabled=false;}});})]));

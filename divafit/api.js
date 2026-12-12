@@ -53,3 +53,5 @@ export const financeExpenseCreate=args=>request('/rest/v1/rpc/finance_expense_cr
 export const crmLeads=()=>request('/rest/v1/rpc/crm_leads',{method:'POST',body:'{}'});
 export const crmLeadSave=args=>request('/rest/v1/rpc/crm_lead_save',{method:'POST',body:JSON.stringify(args)});
 export const crmLeadArchive=args=>request('/rest/v1/rpc/crm_lead_archive',{method:'POST',body:JSON.stringify(args)});
+export const personalBook=()=>request('/rest/v1/rpc/personal_book',{method:'POST',body:'{}'});
+export const savePersonalRow=(row,version)=>request('/rest/v1/rpc/personal_row_save',{method:'POST',body:JSON.stringify({p_row:row,p_version:version})});

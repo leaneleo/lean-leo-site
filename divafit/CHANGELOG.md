@@ -1,3 +1,7 @@
+## 2026-12-12 · Financeiro pessoal em prévia
+
+Controle mensal, indicadores anuais, posição de investimentos, permuta e avanço após registro. Carga privada pendente de homologação. Ver docs/FINANCEIRO-LEANDRO-PREVIA.md.
+
 # Histórico DivaFit
 
 ## Texto de aulas individuais
