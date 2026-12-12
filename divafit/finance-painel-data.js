@@ -1,3 +1,4 @@
+import {household} from './finance-control.js';
 const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 export const FINANCE_NAMES={divafit:'Le&LeoFit',leandro:'Personal Leandro Romacheli',leonardo:'Personal Leonardo Landim',familia:'Família'};
@@ -7,7 +8,9 @@ const isReport=e=>e.kind==='recebimento'&&e.source?.rotulo===ONLINE_REPORT_LABEL
 export function reportCoverageEnd(entries){let end='';for(const e of entries??[])if(isReport(e)&&!e.archived&&e.status!=='cancelado'&&(e.source?.cobertura_fim??'')>end)end=e.source.cobertura_fim;return end;}
 export const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 export function faturamento(data,payments,period){
- const reports=(data.entries??[]).filter(e=>e.kind==='recebimento'&&e.source?.type==='personal_monthly_revenue'&&['leandro','leonardo'].includes(e.bucket)&&!e.archived&&e.status==='confirmado'&&valid(e.cents)&&e.source?.month===e.day?.slice(0,7));
+ const lessons=(data.book?.rows??[]).filter(r=>r.kind==='lesson'&&r.person==='leonardo');
+ const imported=new Set(lessons.map(r=>r.month));
+ const reports=(data.entries??[]).filter(e=>!(e.bucket==='leonardo'&&imported.has(e.day?.slice(0,7)))&&e.kind==='recebimento'&&e.source?.type==='personal_monthly_revenue'&&['leandro','leonardo'].includes(e.bucket)&&!e.archived&&e.status==='confirmado'&&valid(e.cents)&&e.source?.month===e.day?.slice(0,7));
  const closed=new Set();
  for(const r of data.book?.rows??[]){
   if(r.kind!=='reconciled'||!r.month.startsWith(period)||closed.has(r.month))continue;
@@ -18,6 +21,11 @@ export function faturamento(data,payments,period){
  for(const e of data.entries??[]){if(e.kind!=='aula'||e.archived||e.status==='cancelado'||!e.day?.startsWith(period)||!(e.bucket in counts))continue;
   if(e.bucket==='leandro'&&closed.has(e.day.slice(0,7)))continue;
   if(e.status!=='confirmado'||!valid(e.cents)){pending[e.bucket]++;continue;}if(!coveredPersonal.has(e.bucket+'|'+e.day.slice(0,7)))sums[e.bucket]+=e.cents;counts[e.bucket]+=e.quantity;
+ }
+ for(const r of lessons){
+  if(!r.month.startsWith(period))continue;
+  if(r.reason||!valid(r.cents)||!valid(r.count)||!valid(r.rate)||r.rate*r.count!==r.cents){pending.leonardo++;continue;}
+  sums.leonardo+=r.cents;counts.leonardo+=r.count;
  }
  for(const m of closed){
   const r=data.book.rows.find(x=>x.kind==='reconciled'&&x.month===m);
@@ -135,10 +143,27 @@ export function configuredGroupRate(data,contacts,bucket,participants,day){
 
 // Família: entradas (faturamento registrado) x saídas (gastos da casa).
 export function familySummary(data,payments,period){
- const entradas=faturamento(data,payments,period).total;let saidas=0;const byCategory={};const items=[];
+ const revenue=faturamento(data,payments,period);
+ let entradas=revenue.total,saidas=0;const byCategory={},items=[],sources={leandro:0,leonardo:0,pension:0},housing={leandro:0,leonardo:0};
+ if(data.book){
+  entradas=0;
+  const months=period.length===4?MONTHS.map((_,i)=>period+'-'+String(i+1).padStart(2,'0')):[period];
+  for(const m of months){
+   const h=household(data.book,m,faturamento(data,payments,m).sums);
+   entradas+=h.income;sources.pension+=h.pension??0;
+   for(const [who,part] of Object.entries(h.parts)){
+    sources[who]+=part.income;
+    for(const r of part.home){
+     saidas+=r.cents;housing[who]+=r.cents;
+     const label='Casa · '+(who==='leandro'?'Leandro':'Leonardo');
+     byCategory[label]=(byCategory[label]??0)+r.cents;
+    }
+   }
+  }
+ }
  for(const e of data.entries??[]){if(e.kind!=='despesa'||e.bucket!=='familia'||e.archived||e.status!=='confirmado'||!e.day?.startsWith(period)||!valid(e.cents))continue;
   saidas+=e.cents;const c=e.category||'Outros';byCategory[c]=(byCategory[c]??0)+e.cents;items.push(e);}
  const ranking=Object.entries(byCategory).map(([category,cents])=>({category,cents,share:saidas?cents/saidas:0})).sort((a,b)=>b.cents-a.cents);
- return {entradas,saidas,saldo:entradas-saidas,ranking,items:items.sort((a,b)=>b.day.localeCompare(a.day))};
+ return {sources,housing,entradas,saidas,saldo:entradas-saidas,ranking,items:items.sort((a,b)=>b.day.localeCompare(a.day))};
 }
 export function familySeries(data,payments,year){return MONTHS.map((name,i)=>{const period=year+'-'+String(i+1).padStart(2,'0');return {name,period,...familySummary(data,payments,period)};});}

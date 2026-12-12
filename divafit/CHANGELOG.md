@@ -1,3 +1,7 @@
+## 2026-12-12 · Segundo controle pessoal e família em prévia
+
+Conferência mensal de aulas, custos independentes por titular e totais da casa separados da empresa.
+
 ## 2026-12-12 · Custos da empresa em prévia
 
 Pagamentos da equipe, despesas do cartão, conferência de referências do Excel e separação do CPF.

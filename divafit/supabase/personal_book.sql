@@ -25,6 +25,8 @@ begin
  and jsonb_typeof(p_row->'cents')='number' and p_row->>'cents' ~ '^[0-9]{1,10}$'
  and (p_row->>'kind'<>'cost' or (p_row->>'mode' in ('fixed','monthly','variable') and p_row->>'area' in ('Casa','Pessoal')))) is not true then raise exception 'Dados inválidos'; end if;
  if exists(select 1 from jsonb_array_elements(b.rows) r where r->>'id'=p_row->>'id' and r->>'kind'<>p_row->>'kind') then raise exception 'Categoria inválida'; end if;
+ if p_row->>'kind' in ('cost','extra') and (coalesce(p_row->>'person','') not in ('leandro','leonardo')
+  or exists(select 1 from jsonb_array_elements(b.rows) r where r->>'id'=p_row->>'id' and coalesce(r->>'person','leandro')<>p_row->>'person')) then raise exception 'Confira o titular';end if;
  if p_row->>'kind'='company' then
   if (p_row->>'group' in ('team','ads','gpt','claude','other') and p_row->>'method' in ('pix','card','other')
     and p_row->'pending'='false'::jsonb and (p_row->>'cents')::bigint>0

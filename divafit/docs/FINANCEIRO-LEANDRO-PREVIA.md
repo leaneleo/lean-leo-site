@@ -17,3 +17,11 @@ Validação local com node --test tests/finance*.mjs. A falha de copy-summary.te
 ## Etapa 2 · empresa
 
 A aba de custos do CNPJ na área Le&LeoFit usa linhas company. A carga inicial separa as referências da equipe do Excel sem contabilizá-las como pagas antes da conferência. A base original não foi modificada. Regenerar a carga inicial com a versão atual do script. O filtro pixCandidates recebe movimentos já normalizados e só sugere candidatos. Não há arquivo de extrato disponível para validar o formato ou identificar o favorecido real. Não enviar pagamentos nem importar automaticamente.
+
+## Etapas 3 e 4 · apuração provisória
+
+O comando stage-personal.py agora recebe, após o caminho de saída, a renda mensal combinada da aposentadoria e pensão em centavos e o arquivo JSON privado de aulas de 2026. Não subir esses insumos para o repositório. O valor do salário mínimo de 2026 vem do Decreto 12.797/2025. Não projetar essa renda para outros anos.
+
+A prévia usa resumos mensais de abas individuais. Apenas registros com identificação compatível, quantidade e tarifa positivas e produto igual ao total entram na apuração. Linhas com dúvidas ficam na tabela de conferência. Históricos de faturamento mensal são preservados e excluídos da soma nos meses cobertos. Não criar tarifas vigentes ou aulas em dias inventados. Vincular os cadastros reais e resolver identidades, duplas e fórmulas antes de migrar. A quantidade de ativos reflete abas com aula conferida no mês.
+
+O painel Família considera os dois controles pessoais, a renda familiar complementar e as despesas classificadas como Casa, além de eventuais despesas diretas da família. Cartão e custos pessoais não entram automaticamente como casa. Rever a classificação e os saldos após completar o controle do segundo titular. Validar em homologação antes de qualquer publicação.

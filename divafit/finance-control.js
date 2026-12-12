@@ -44,3 +44,18 @@ export function pixCandidates(transactions,book){
   return /^elisangela(?:\s|$)/i.test(String(t.recipient).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
  }).map(t=>({...t,matches:book.rows.filter(r=>r.kind==='company'&&r.group==='team'&&r.month===t.day.slice(0,7)&&r.cents===t.cents).map(r=>r.id)}));
 }
+
+export function personalView(book,who){
+ return {...book,rows:book.rows.filter(r=>(r.person??'leandro')===who&&r.kind!=='company')};
+}
+export function household(book,month,sums){
+ const parts={};
+ for(const who of ['leandro','leonardo']){
+  const b=personalView(book,who);
+  const extra=b.rows.filter(r=>r.kind==='extra'&&r.month===month).reduce((n,r)=>n+r.cents,0);
+  const home=costsAt(b,month).filter(r=>r.area==='Casa');
+  parts[who]={income:sums[who]+extra,home};
+ }
+ const pension=book.rows.find(r=>r.kind==='pension'&&r.month===month)?.cents??null;
+ return {parts,pension,income:parts.leandro.income+parts.leonardo.income+(pension??0)};
+}

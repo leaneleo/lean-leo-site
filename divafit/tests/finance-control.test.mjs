@@ -38,3 +38,18 @@ test('Pix só sinaliza saídas liquidadas, sem duplicar ou gravar',()=>{
  const hits=pixCandidates([t,t,{...t,id:'b',direction:'in'},{...t,id:'c',status:'failed'},{...t,id:'d',recipient:'Outra'}],book);
  assert.equal(hits.length,1);assert.deepEqual(hits[0].matches,['ref']);assert.equal(book.rows[0].pending,true);
 });
+import {familySummary} from '../finance-painel-data.js';
+test('Importação mensal preserva relatório antigo sem duplicar, pendências ficam fora',()=>{
+ const book={rows:[{kind:'lesson',person:'leonardo',month:'2026-01',count:3,rate:100,cents:300},{kind:'lesson',person:'leonardo',month:'2026-01',reason:'dupla',cents:990}]};
+ const entries=[{bucket:'leonardo',kind:'recebimento',status:'confirmado',cents:12300,day:'2026-01-01',source:{type:'personal_monthly_revenue',month:'2026-01'}}];
+ const r=faturamento({book,entries},[],'2026');
+ assert.equal(r.sums.leonardo,300);assert.equal(r.counts.leonardo,3);assert.equal(r.pending.leonardo,1);
+ assert.equal(entries[0].cents,12300);
+});
+test('Família soma renda de três pessoas e só custos de casa dos controles',()=>{
+ const month='2026-01',book={rows:[{kind:'extra',month,cents:100},{kind:'extra',person:'leonardo',month,cents:200},{kind:'pension',month,cents:30},{kind:'company',month,cents:800},
+ {...cost('x',month,5),area:'Casa'},{...cost('y',month,20,'monthly'),area:'Casa',person:'leonardo'},{...cost('z',month,40),area:'Pessoal'}]};
+ const m=familySummary({book,entries:[]},[],month);
+ assert.equal(m.entradas,330);assert.equal(m.saidas,25);assert.equal(m.saldo,305);
+ assert.equal(familySummary({book,entries:[]},[],'2026').saidas,80);
+});
