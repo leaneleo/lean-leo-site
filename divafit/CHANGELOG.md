@@ -1,3 +1,7 @@
+## 2026-12-13 · Competência corrente e ajustes financeiros
+
+Recorrências limitadas ao mês iniciado, painel da empresa, referências de pagamento, custos na fatura, datas de início, avisos de reajuste e confirmação de cópia.
+
 ## 2026-12-13 · Painéis financeiros
 
 Visões mensal e anual, gastos do veículo, composição da renda familiar e contas da casa. Incluídos o DAS no CNPJ e uma única linha de datas por fechamento.

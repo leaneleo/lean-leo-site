@@ -18,7 +18,7 @@ export function faturamento(data,payments,period){
  }
  const coveredPersonal=new Set(reports.map(e=>e.bucket+'|'+e.source.month));
  const sums={divafit:0,leandro:0,leonardo:0},counts={leandro:0,leonardo:0},pending={leandro:0,leonardo:0};
- for(const e of data.entries??[]){if(e.kind!=='aula'||e.archived||e.status==='cancelado'||!e.day?.startsWith(period)||!(e.bucket in counts))continue;
+ for(const e of data.entries??[]){if(e.duplicate||e.kind!=='aula'||e.archived||e.status==='cancelado'||!e.day?.startsWith(period)||!(e.bucket in counts))continue;
   if(e.bucket==='leandro'&&closed.has(e.day.slice(0,7)))continue;
   if(e.status!=='confirmado'||!valid(e.cents)){pending[e.bucket]++;continue;}if(!coveredPersonal.has(e.bucket+'|'+e.day.slice(0,7)))sums[e.bucket]+=e.cents;counts[e.bucket]+=e.quantity;
  }

@@ -100,3 +100,27 @@ test('DAS do MEI entra no CNPJ e fica fora dos dois controles pessoais',async()=
  assert.equal(companySummary(book,'2026').total,123);
  for(const who of ['leandro','leonardo'])assert.equal(personalView(book,who).rows.length,0);
 });
+import {elapsedBook} from '../finance-control.js';
+test('Virada do ano limita receitas recorrentes e despesas aos meses iniciados',()=>{
+ const source={rows:[
+  {kind:'incomeRule',month:'2026-12',person:'leonardo',cents:100000,id:'rent'},
+  {kind:'cost',mode:'fixed',month:'2026-12',cents:2200,id:'bill'}]};
+ for(const [through,n] of [['2026-12',0],['2027-01',1],['2027-02',2]]){
+  const yr=controlYear(elapsedBook(source,through),2027);
+  assert.equal(yr.extra,n*100000);assert.equal(yr.costs,n*2200);
+  assert.ok(yr.monthly.slice(n).every(m=>!m.extra&&!m.costs));
+ }
+ assert.equal(source.rows.length,2);
+});
+test('Parcela transferida conserva a renda familiar e não presume valores no próximo ano',()=>{
+ const rows=[{kind:'incomeRule',month:'2026-12',person:'leonardo',transfer:true,retained:100,id:'transfer'},
+ {kind:'pension',month:'2026-12',cents:350}];
+ const book=elapsedBook({rows},'2027-01');
+ assert.equal(book.rows.reduce((s,r)=>s+(r.cents||0),0),350);
+ assert.equal(controlYear(book,2027).extra,0);
+});
+test('Compra na fatura não é somada duas vezes',()=>{
+ const book={rows:[{kind:'cost',month:'2026-12',id:'card',cents:5000},{kind:'cost',month:'2026-12',id:'car',inCard:true,cents:2000}]};
+ assert.equal(controlYear(book,2026).costs,5000);
+ assert.equal(costsAt(book,'2026-12').length,2);
+});

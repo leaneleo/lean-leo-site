@@ -20,6 +20,16 @@ begin
  perform private.finance_require_admin();
  select * into b from private.personal_book where singleton for update;
  if not found or p_version is distinct from b.version then raise exception 'Atualize a tela antes de salvar.'; end if;
+ if p_row->>'kind'='profile' then
+  if not exists(select 1 from private.finance_clients where bucket=p_row->>'person' and code=p_row->>'code' and not archived)
+    or (p_row->>'start' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' and (p_row->>'start')::date between date '1900-01-01' and (now() at time zone 'America/Sao_Paulo')::date) is not true
+    then raise exception 'Confira cadastro e data inicial';end if;
+  select v into old_row from jsonb_array_elements(b.rows) v where v->>'kind'='profile' and v->>'code'=p_row->>'code' and v->>'person'=p_row->>'person';
+  update private.personal_book set rows=coalesce((select jsonb_agg(v) from jsonb_array_elements(b.rows) v where v is distinct from old_row),'[]'::jsonb)
+   ||jsonb_build_array(coalesce(old_row,'{}'::jsonb)||jsonb_build_object('kind','profile','id','profile-'||(p_row->>'code'),'month',left(p_row->>'start',7),'start',p_row->>'start','person',p_row->>'person','code',p_row->>'code')), version=b.version+1 where singleton;
+  return;
+ end if;
+ if p_row->>'month'>to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM') then raise exception 'Aguarde o início do mês';end if;
  if (p_row->>'kind' in ('asset','cost','extra','company') and length(trim(p_row->>'name')) between 1 and 100
  and p_row->>'month' ~ '^20[0-9]{2}-(0[1-9]|1[012])$' and length(p_row->>'id') between 1 and 80
  and jsonb_typeof(p_row->'cents')='number' and p_row->>'cents' ~ '^[0-9]{1,10}$'

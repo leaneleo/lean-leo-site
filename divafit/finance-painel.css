@@ -135,3 +135,32 @@
 .finance-painel .dnote{line-height:1.6}
 .finance-painel .dread{line-height:1.6}
 .finance-painel .dcol{cursor:pointer}
+
+.finance-painel .fp-source{border-top:5px solid #ef6428}
+.finance-painel .fp-source:nth-child(2){border-color:#314c67;border-width:5px 1px 1px}
+.finance-painel .fp-source:nth-child(3){border-top-color:#137e77}
+.finance-painel .fp-family{background:#fff0e4;border-top-color:#ec9970}
+.finance-painel .fp-month-bar,.finance-painel .fp-total{color:#314c67}
+.finance-painel .studentGrid,.finance-painel .costChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;margin:12px 0}
+.finance-painel .person,.finance-painel .costChoices button{padding:16px;display:grid;gap:9px;text-align:left;background:white;border-radius:14px;border:1px solid #dededa;align-content:start;min-width:0}
+.finance-painel .person strong,.finance-painel .costChoices strong{color:#16776d;font:700 21px Arial}
+.finance-painel .person small{line-height:1.6}
+.finance-painel .costChoices .chosen{background:#e4f4f0;border:2px solid #137e77}
+.finance-painel .pc-edit{scroll-margin-top:160px}
+.finance-painel input[type=checkbox]{width:22px;height:22px}
+.finance-painel textarea{width:100%;min-height:205px}
+.finance-painel .panel{min-width:0;margin:14px 0}
+.finance-painel .table-wrap{overflow:auto}
+.finance-painel .panel h3{line-height:1.5}
+.finance-painel .fp-tabs button{white-space:normal}
+.finance-painel .alert{background:#fff1e0;border-left:4px solid #ec713b;padding:16px;line-height:1.6}
+.finance-painel .dnav{scroll-margin-top:150px}
+.finance-painel .dmetrics{margin-top:12px}
+.finance-painel .fp-card-arrow{font-family:Arial}
+.finance-painel .fp-source:nth-child(2){border:1px solid #dae2e7;border-top:5px solid #314c67}
+.finance-painel .panel button,.finance-painel .fp-tabs button{scroll-margin-top:160px}
+.finance-painel .pc-edit input,.finance-painel .pc-edit select{min-width:0;width:100%}
+.finance-painel .pc-edit input[type=checkbox]{width:24px}
+.finance-painel .fp-tabs,.finance-painel .fp-month-nav{scroll-margin-top:160px}
+.finance-painel .dcol{scroll-margin-top:150px}
+.finance-painel .table-wrap{max-width:100%}
