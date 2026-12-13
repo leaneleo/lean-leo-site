@@ -55,3 +55,9 @@ A aparência compacta do segundo teclado é exclusiva da agenda do Leonardo. Pre
 Usar o arquivo privado de conferência em lugar do JSON inicial de aulas. Mantidos os valores históricos. Quando a quantidade estava ausente ou divergente, considerar somente o caso em que o nome corresponde à aba e as datas marcadas multiplicadas pela tarifa histórica reproduzem o total informado. A quantidade original permanece em originalCount. As cópias integrais com as mesmas marcações, total e preço ficam visíveis em lesson_copy e não participam da soma. Não confundir marcações com comprovantes de recebimento.
 
 A tela do segundo personal apresenta as pendências, recuperações e repetições por competência, com células e dias para conferência. Novos casos de total zerado foram isolados. O filtro é local. Nenhuma alteração na planilha de origem, produção ou calculadora do primeiro personal.
+
+## Fechamentos com dias de treino · 12/12/2026
+
+O texto fornecido pelo Leandro utiliza o campo de detalhes existente, com os dias distintos em ordem após cada resumo de treino. Manter fuso de São Paulo, tratamento por contato e despedida. A equipe do Leonardo usa o mesmo modelo com tratamento pelo nome quando não há personalização. A opção recipient_only mantém o destinatário único inclusive ao combinar dias individuais e em dupla. Nenhum envio ou aprovação automática.
+
+Em teste, carregar a versão atual de financeiro_fechamentos_nomes.sql e a carga privada com o arquivo de conferência. Histórico elegível requer nome confirmado, soma compatível, datas válidas e identificação unívoca. Agenda diária prevalece quando já existe lançamento para a mesma pessoa e dia. O histórico foi testado em base isolada. Conferir fechamentos antigos antes da publicação, pois a função existente devolve à condição de rascunho os fechamentos cujo conteúdo mudar. A amostra privada é estática e não envia dados.

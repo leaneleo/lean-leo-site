@@ -1,3 +1,7 @@
+## 2026-12-12 · Dias de treino nos rascunhos
+
+Fechamentos dos dois professores incluem as datas confirmadas em ordem. Incluída conferência das datas importadas e da permuta, sem ativar envio.
+
 ## 2026-12-12 · Revisão do histórico mensal
 
 Filtro por competência e detalhamento por dias, com cópias separadas do faturamento.

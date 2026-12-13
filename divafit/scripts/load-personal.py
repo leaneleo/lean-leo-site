@@ -1,11 +1,22 @@
 """Initial load into an explicitly selected local test database only."""
-import sys, json
+import sys, json, unicodedata, calendar
 from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 if len(sys.argv)!=3 or not sys.argv[2].endswith('_test'):
     raise SystemExit('Informe JSON privado e banco local com sufixo _test')
 data=json.loads(Path(sys.argv[1]).read_text())
+# Only exact normalized matches to a single confirmed identity are eligible.
+def key(value):
+    return ''.join(c for c in unicodedata.normalize('NFD',value.strip().casefold()) if not unicodedata.combining(c))
+for lesson in data['rows']:
+    if lesson['kind']!='lesson' or lesson.get('reason') or not lesson.get('dates'):
+        continue
+    matches=[m for m in data.get('roster',[]) if not m['barter'] and key(lesson['name']) in (key(m['name']),key(m['short']),key(m['name'].split()[0]))]
+    last=calendar.monthrange(*map(int,lesson['month'].split('-')))[1]
+    if (len(matches)==1 and len(set(lesson['dates']))==len(lesson['dates'])==lesson['count']
+        and all(1<=d<=last for d in lesson['dates']) and lesson['count']*lesson['rate']==lesson['cents']):
+        lesson['closing_code']=matches[0]['code']
 with psycopg.connect(host='127.0.0.1',dbname=sys.argv[2]) as db:
     count=db.execute("select count(*) from private.finance_clients where bucket='leandro' and not archived and id=any(%s::uuid[])",(data['barter'],)).fetchone()[0]
     if count!=1 or len(data['barter'])!=1:
@@ -38,4 +49,4 @@ with psycopg.connect(host='127.0.0.1',dbname=sys.argv[2]) as db:
             db.execute('insert into private.finance_rates(client_id,starts_on,cents) values (%s,%s,%s)',(group_id,group['start'],group['cents']))
             source['calculator']['tariffs']={'2':group['code']}
             invoice_codes.append(group['code'])
-        db.execute("insert into private.finance_contacts(bucket,name,address,client_codes,source) values('leonardo',%s,%s,%s,%s)",(recipient,recipient,invoice_codes,Jsonb(source)))
+        db.execute("insert into private.finance_contacts(bucket,name,address,client_codes,source,closing) values('leonardo',%s,%s,%s,%s,%s)",(recipient,recipient,invoice_codes,Jsonb(source),'Bom final de semana 😘'))

@@ -29,6 +29,7 @@ for(const file of ['financeiro_fechamentos_nomes','personal_book']){
 await db.exec("update private.finance_contacts set source=jsonb_build_object('closing',jsonb_build_object('recipient_only',true))");
 const updated=await one("select finance_closings('2026-11-01')");
 assert.equal(updated[0].snapshot.recipient_only,true);
+assert(updated[0].snapshot.rows.every(r=>r.days.length===1&&r.days[0]===18));
 assert.equal(updated[0].snapshot.total_cents,45000);
 await db.exec("insert into private.personal_book default values");
 const saveRow=(row,v)=>one('select personal_row_save($1,$2)',[JSON.stringify(row),v]);

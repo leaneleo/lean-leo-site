@@ -46,6 +46,11 @@ export function annualRevenueToDate(data,payments,year,asOf){
 export function annualSeries(data,payments,year){return MONTHS.map((name,i)=>{const period=year+'-'+String(i+1).padStart(2,'0');return {name,period,...faturamento(data,payments,period)};});}
 export function rateFor(rates,id,day){return rates.filter(r=>r.client_id===id&&r.starts_on<=day).sort((a,b)=>b.starts_on.localeCompare(a.starts_on))[0]?.cents??null;}
 export function saudacao(now=new Date()){const h=Number(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(now));return h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite';}
+function trainingDays(rows){
+ const days=[...new Set(rows.filter(r=>r.quantity>0&&!r.unresolved).flatMap(r=>r.days??[]))]
+  .filter(n=>Number.isInteger(n)&&n>=1&&n<=31).sort((a,b)=>a-b);
+ return days.length?'\nTreinou DIA: '+days.map(n=>String(n).padStart(2,'0')).join(' - '):'';
+}
 export function closingDetails(snapshot){
  if(snapshot.format_version!==2)return {text:'Atualize o fechamento para conferir os participantes das aulas.',unresolved:true};
  if(snapshot.recipient_only&&snapshot.contact&&snapshot.rows?.length){
@@ -53,7 +58,7 @@ export function closingDetails(snapshot){
   return closingDetails({...snapshot,recipient_only:false,rows});
  }
  const rows=snapshot.rows??[],lines=[],compact=[],count=n=>`${n} ${n===1?'aula':'aulas'}`;
- if(rows.length&&rows.every(r=>!r.service&&!r.unresolved&&r.people?.length===1&&r.people[0].code===rows[0].people?.[0]?.code)){const quantity=rows.reduce((sum,r)=>sum+(r.quantity??0),0);return {text:quantity?`${rows[0].people[0].name} teve ${count(quantity)}.`:'',unresolved:false};}
+ if(rows.length&&rows.every(r=>!r.service&&!r.unresolved&&r.people?.length===1&&r.people[0].code===rows[0].people?.[0]?.code)){const quantity=rows.reduce((sum,r)=>sum+(r.quantity??0),0);return {text:quantity?`${rows[0].people[0].name} teve ${count(quantity)}.`+trainingDays(rows):'',unresolved:false};}
  let unresolved=false;
  const join=names=>names.length<3?names.join(' e '):names.slice(0,-1).join(', ')+' e '+names.at(-1);
  for(const row of rows){
@@ -64,14 +69,14 @@ export function closingDetails(snapshot){
   const people=[...row.people].sort((a,b)=>Number(Boolean(b.recipient))-Number(Boolean(a.recipient))||a.name.localeCompare(b.name,'pt-BR'));
   if(snapshot.compact_person&&people.some(p=>p.code===snapshot.compact_person)){compact.push({...row,people});continue;}
   const names=people.map(p=>p.recipient?'você':p.name),subject=join(names).replace(/^você/,'Você');
-  if(people.length===1){const gender=people[0].gender,mode=gender==='f'?'sozinha':gender==='m'?'sozinho':'individualmente';lines.push(`${subject} treinou ${mode} em ${count(quantity)}.`);}
-  else{const mode=people.every(p=>p.gender==='f')?'juntas':people.every(p=>['f','m'].includes(p.gender))?'juntos':people.length===2?'em dupla':people.length===3?'em trio':'em grupo';lines.push(`${subject} treinaram ${mode} em ${count(quantity)}.`);}
+  if(people.length===1){const gender=people[0].gender,mode=gender==='f'?'sozinha':gender==='m'?'sozinho':'individualmente';lines.push(`${subject} treinou ${mode} em ${count(quantity)}.`+trainingDays([row]));}
+  else{const mode=people.every(p=>p.gender==='f')?'juntas':people.every(p=>['f','m'].includes(p.gender))?'juntos':people.length===2?'em dupla':people.length===3?'em trio':'em grupo';lines.push(`${subject} treinaram ${mode} em ${count(quantity)}.`+trainingDays([row]));}
  }
  if(compact.length){
   const person=compact[0].people.find(p=>p.code===snapshot.compact_person),bySize=new Map();
   for(const row of compact)bySize.set(row.people.length,(bySize.get(row.people.length)||0)+row.quantity);
   const segments=[...bySize].sort(([a],[b])=>a-b).map(([size,quantity])=>`${size===1?(person.gender==='f'?'sozinha':person.gender==='m'?'sozinho':'individualmente'):size===2?'em dupla':size===3?'em trio':'em grupo'} em ${count(quantity)}`);
-  lines.unshift(`${person.name} treinou ${join(segments)}.`);
+  lines.unshift(`${person.name} treinou ${join(segments)}.`+trainingDays(compact));
  }
  return {text:lines.join('\n'),unresolved};
 }
