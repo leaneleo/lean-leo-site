@@ -103,14 +103,14 @@ export function calculatorPeople(data,contacts,bucket,all=false){
  const confirmed=contacts.filter(c=>c.bucket===bucket&&c.source?.calculator?.active===true&&c.source.calculator.kind==='pessoa');
  const codes=new Set(confirmed.length?confirmed.flatMap(c=>c.source.calculator.people):contacts.filter(c=>c.bucket===bucket).flatMap(c=>[c.name,...c.client_codes]));
  return clients.filter(c=>{
-  if(c.code?.startsWith('sheet-group-'))return false;
+  if(bucket==='leonardo'&&c.code?.startsWith('sheet-group-'))return false;
   if(bucket==='leonardo'&&clients.some(x=>x.member))return Boolean(c.member)||(!c.code.startsWith('sheet-person-')&&all);
   if(bucket==='leonardo'&&c.code?.startsWith('sheet-person-'))return true;
   if(!data.rates.some(r=>r.client_id===c.id))return false;
   if(/\d$/.test(c.code)||/^(laboral|lab|avaliação|avaliacao)/i.test(c.code))return false;
   if(clients.some(base=>base.id!==c.id&&normalize(base.code)===normalize(c.code.slice(0,-1))&&/[AR]$/.test(c.code)))return false;
   return all||!codes.size||codes.has(c.code);
- }).map(c=>({...c,label:c.member?.short||c.name})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR'));
+ }).map(c=>({...c,label:bucket==='leonardo'?(c.member?.short||c.name):c.name})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR'));
 }
 export function studentRateRows(data,contacts,bucket,day){
  const clients=(data.clients??[]).filter(c=>c.bucket===bucket&&!c.archived),rules=contacts.filter(c=>c.bucket===bucket&&c.source?.calculator?.active===true&&c.source.calculator.starts_on<=day),configured=contacts.some(c=>c.bucket===bucket&&typeof c.source?.calculator?.active==='boolean');

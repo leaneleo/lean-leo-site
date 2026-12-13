@@ -55,9 +55,9 @@
 @media(max-width:950px){.pc-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.pc-top,.pc-small{gap:8px}.pc-top .fp-stat,.pc-small .fp-stat{padding:12px 9px}.pc-top .fp-stat strong,.pc-small strong{font-size:clamp(.78rem,3.7vw,1rem)}.pc-top .fp-stat small{font-size:.7rem}.fp-back{gap:10px}.fp-back h2{font-size:1rem}.fp-tabs{flex-wrap:wrap}}
 @media(min-width:701px){.pc-three{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}}
-.fp-calc-key small{font-size:.72rem}
-.fp-calc-key.selected{opacity:1;color:#8a2816}
+.fp-leonardo .fp-calc-key small{font-size:.72rem}
+.fp-leonardo .fp-calc-key.selected{opacity:1;color:#8a2816}
 @media(max-width:360px){
- .fp-calc-pad{grid-template-columns:repeat(2,minmax(0,1fr))}
- .fp-week-heading{gap:5px;flex-wrap:wrap}
+ .fp-leonardo .fp-calc-pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-leonardo .fp-week-heading{gap:5px;flex-wrap:wrap}
 }

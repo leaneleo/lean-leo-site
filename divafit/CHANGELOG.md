@@ -1,3 +1,7 @@
+## 2026-12-12 · Separação dos teclados
+
+Restringidos ao Leonardo os estilos de seleção, legenda de preço e disposição compacta. Conferência do teclado consolidado registrada na documentação.
+
 ## 2026-12-12 · Validação do financeiro
 
 Teste de gravação isolada, permissões e concorrência. Calculadora com valores mais legíveis e duas colunas em telas estreitas.

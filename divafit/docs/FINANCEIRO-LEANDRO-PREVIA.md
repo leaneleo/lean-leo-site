@@ -45,3 +45,7 @@ A atualização de valores inclui a tarifa confirmada da dupla no campo group do
 Carga privada validada em PostgreSQL local descartável, com autenticação simulada, sem acesso à produção. O teste incluiu duas pessoas por aula, repetição da requisição, permuta, destinatário único, atualização de gasto, investimento, permissões e conflito de versão. O banco de teste não substitui a migração do ambiente real. A prévia local em HTML permanece volátil.
 
 Executar node --test tests/finance*.mjs, scripts/test-finance-sql.mjs e scripts/test-finance-v2-sql.mjs com PGlite, e scripts/test-finance-painel-dom.mjs com jsdom. A interface HTML foi testada em Chromium nas larguras 320, 390 e 1366, inclusive após registrar a dupla e avançar o dia. O cabeçalho exclusivo da simulação foi ajustado para não alargar a página. Falta teste físico e validação dos dados pendentes antes da migração.
+
+## Preservação da calculadora consolidada
+
+A aparência compacta do segundo teclado é exclusiva da agenda do Leonardo. Preservar nomes, ordem, modalidades, seleção e disposição do teclado do Leandro. Comparação com b079acb usando os mesmos cadastros privados em ambos os testes confirmou 16 botões principais e 30 na lista expandida, na mesma ordem. A única diferença monetária foi a permuta aprovada. Mantido o avanço de data solicitado depois do registro confirmado. A prévia privada passou a usar uma cópia das regras da calculadora consolidada.

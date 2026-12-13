@@ -9,6 +9,7 @@ const api={financeWorkspace:async()=>{calls++;return structuredClone(data);},fin
 const ui=createFinanceWorkspace({api,isAdmin:()=>admin,payments:()=>[],notice:()=>{}});await ui.mount();
 const box=document.querySelector('#family-finance');assert.equal(box.querySelectorAll('.fp-source:not(.fp-family)').length,3);assert.equal(box.querySelectorAll('.fp-family').length,1);assert.equal(box.querySelectorAll('.fp-month').length,12);assert.equal(box.querySelectorAll('svg').length,1);assert(!box.textContent.includes('a receber'));
 box.querySelectorAll('.fp-source')[1].click();assert.equal(box.querySelectorAll('.fp-day').length,5);assert(box.textContent.includes('Personal Leandro Romacheli'));
+assert.equal(box.classList.contains('fp-leonardo'),false);assert.equal(box.querySelectorAll('.fp-calc-key small').length,0);
 const find=t=>[...box.querySelectorAll('button')].find(b=>b.textContent===t);
 find('Aluno A').click();find('Aluno B').click();assert(box.querySelector('.fp-calc-toolbar').textContent.includes('200,00'));assert.equal(box.querySelectorAll('.fp-calc-row').length,2);
 find('C').click();find('Aluno A').click();find('+').click();find('Aluno B').click();assert.equal(box.querySelectorAll('.fp-calc-row').length,1);assert(box.querySelector('.fp-calc-names').textContent.includes('Aluno A + Aluno B'));assert(find('= Registrar').disabled);
