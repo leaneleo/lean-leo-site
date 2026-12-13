@@ -46,7 +46,7 @@ export function annualRevenueToDate(data,payments,year,asOf){
 export function annualSeries(data,payments,year){return MONTHS.map((name,i)=>{const period=year+'-'+String(i+1).padStart(2,'0');return {name,period,...faturamento(data,payments,period)};});}
 export function rateFor(rates,id,day){return rates.filter(r=>r.client_id===id&&r.starts_on<=day).sort((a,b)=>b.starts_on.localeCompare(a.starts_on))[0]?.cents??null;}
 export function saudacao(now=new Date()){const h=Number(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(now));return h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite';}
-function trainingDays(rows,label='Treinou DIA'){
+function trainingDays(rows,label='Dias das sessões'){
  const days=[...new Set(rows.filter(r=>r.quantity>0&&!r.unresolved).flatMap(r=>r.days??[]))]
   .filter(n=>Number.isInteger(n)&&n>=1&&n<=31).sort((a,b)=>a-b);
  return days.length?'\n'+label+': '+days.map(n=>String(n).padStart(2,'0')).join(' - '):'';
@@ -64,21 +64,21 @@ export function closingDetails(snapshot){
  for(const row of rows){
   const quantity=row.quantity??0;
   if(row.unresolved||(!row.service&&!row.people?.length)){unresolved=true;lines.push(`${count(quantity)} com participantes a conferir.`);continue;}
-  if(row.service){if(quantity)lines.push(`${row.label}: ${count(quantity)}.`+trainingDays([row],'Dia de aula'));continue;}
+  if(row.service){if(quantity)lines.push(`${row.label}: ${count(quantity)}.`);continue;}
   if(!quantity)continue;
   const people=[...row.people].sort((a,b)=>Number(Boolean(b.recipient))-Number(Boolean(a.recipient))||a.name.localeCompare(b.name,'pt-BR'));
   if(snapshot.compact_person&&people.some(p=>p.code===snapshot.compact_person)){compact.push({...row,people});continue;}
   const names=people.map(p=>p.recipient?'você':p.name),subject=join(names).replace(/^você/,'Você');
-  if(people.length===1){const gender=people[0].gender,mode=gender==='f'?'sozinha':gender==='m'?'sozinho':'individualmente';lines.push(`${subject} treinou ${mode} em ${count(quantity)}.`+trainingDays([row]));}
-  else{const mode=people.every(p=>p.gender==='f')?'juntas':people.every(p=>['f','m'].includes(p.gender))?'juntos':people.length===2?'em dupla':people.length===3?'em trio':'em grupo';lines.push(`${subject} treinaram ${mode} em ${count(quantity)}.`+trainingDays([row]));}
+  if(people.length===1){const gender=people[0].gender,mode=gender==='f'?'sozinha':gender==='m'?'sozinho':'individualmente';lines.push(`${subject} treinou ${mode} em ${count(quantity)}.`);}
+  else{const mode=people.every(p=>p.gender==='f')?'juntas':people.every(p=>['f','m'].includes(p.gender))?'juntos':people.length===2?'em dupla':people.length===3?'em trio':'em grupo';lines.push(`${subject} treinaram ${mode} em ${count(quantity)}.`);}
  }
  if(compact.length){
   const person=compact[0].people.find(p=>p.code===snapshot.compact_person),bySize=new Map();
   for(const row of compact)bySize.set(row.people.length,(bySize.get(row.people.length)||0)+row.quantity);
   const segments=[...bySize].sort(([a],[b])=>a-b).map(([size,quantity])=>`${size===1?(person.gender==='f'?'sozinha':person.gender==='m'?'sozinho':'individualmente'):size===2?'em dupla':size===3?'em trio':'em grupo'} em ${count(quantity)}`);
-  lines.unshift(`${person.name} treinou ${join(segments)}.`+trainingDays(compact));
+  lines.unshift(`${person.name} treinou ${join(segments)}.`);
  }
- return {text:lines.join('\n'),unresolved};
+ return {text:lines.join('\n')+trainingDays(rows),unresolved};
 }
 export function closingText(closing,now=new Date()){
  const s=closing.snapshot,month=Number(closing.month.slice(5,7))-1;

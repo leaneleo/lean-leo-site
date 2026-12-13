@@ -28,7 +28,7 @@ begin
  if p_row->>'kind' in ('cost','extra') and (coalesce(p_row->>'person','') not in ('leandro','leonardo')
   or exists(select 1 from jsonb_array_elements(b.rows) r where r->>'id'=p_row->>'id' and coalesce(r->>'person','leandro')<>p_row->>'person')) then raise exception 'Confira o titular';end if;
  if p_row->>'kind'='company' then
-  if (p_row->>'group' in ('team','ads','gpt','claude','other') and p_row->>'method' in ('pix','card','other')
+  if (p_row->>'group' in ('team','mei','ads','gpt','claude','other') and p_row->>'method' in ('pix','card','other')
     and p_row->'pending'='false'::jsonb and (p_row->>'cents')::bigint>0
     and left(p_row->>'day',7)=p_row->>'month' and to_char((p_row->>'day')::date,'YYYY-MM-DD')=p_row->>'day') is not true
     then raise exception 'Confira o pagamento da empresa';end if;

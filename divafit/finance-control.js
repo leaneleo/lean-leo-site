@@ -29,7 +29,7 @@ export function applyBook(data,book){
  return {...data,clients,entries,book,barterIds:ids};
 }
 
-export const companyLabels={team:'Elisângela',ads:'Tráfego pago',gpt:'ChatGPT',claude:'Claude',other:'Outros'};
+export const companyLabels={team:'Elisângela',mei:'Taxa do MEI (DAS)',ads:'Tráfego pago',gpt:'ChatGPT',claude:'Claude',other:'Outros'};
 export function companySummary(book,period){
  const items=book.rows.filter(r=>r.kind==='company'&&r.month.startsWith(period));
  const sum=list=>list.reduce((s,r)=>s+r.cents,0);

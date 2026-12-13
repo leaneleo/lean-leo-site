@@ -1,4 +1,4 @@
-import {personalView,companyLabels,companySummary,applyBook,controlYear,costsAt,positions} from './finance-control.js';
+import {household,personalView,companyLabels,companySummary,applyBook,controlYear,costsAt,positions} from './finance-control.js';
 import {reais,centavos} from './finance-domain.js';
 import {FINANCE_NAMES,MONTHS,EXPENSE_CATEGORIES,familySummary,familySeries,faturamento,annualRevenueToDate,annualSeries,rateFor,closingText,closingDetails,parseClassNames,weekDays,shiftDay,calculatorPeople,studentRateRows,calculatorTap,knownGroupRate,configuredGroupRate,confirmedActivePeople,onlineActivity} from './finance-painel-data.js';
 const e=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -47,7 +47,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
   const panel=e('section',null,'panel pc-control'),actions=e('div',null,'fp-tabs');
   box.append(panel);panel.append(e('h3','Lançar custo da empresa'),actions);
   for(const [group,title] of Object.entries(companyLabels)){
-   actions.append(button(title,()=>edit({kind:'company',group,id:crypto.randomUUID(),name:title,month,method:group==='team'?'pix':group==='other'?'other':'card'}),group==='team'?'primary':'secondary'));
+   actions.append(button(title,()=>edit({kind:'company',group,id:crypto.randomUUID(),name:title,month,method:group==='team'?'pix':group==='mei'?'':group==='other'?'other':'card'}),group==='team'?'primary':'secondary'));
   }
   const slot=e('div');panel.append(slot);
   const paid=current.items.filter(r=>!r.pending);
@@ -102,6 +102,62 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
  function productEditor(box,p){const section=e('section',null,'panel fp-editor'),form=e('form',null,'form-grid');section.append(e('h3',p?'Editar oferta':'Nova oferta'));if(p?.checkout_plan)section.append(e('p','Alterações ficam no catálogo para conferência. O checkout atual mantém o preço publicado.','muted'));const name=input(form,'Nome','text',p?.name??''),duration=input(form,'Duração','text',p?.duration??''),price=input(form,'Preço (R$)','text',p?.price_cents==null?'':String(p.price_cents/100)),pix=input(form,'Pix (R$)','text',p?.pix_cents==null?'':String(p.pix_cents/100)),deliver=input(form,'Entregáveis — um por linha','textarea',(p?.deliverables??[]).join('\n')),notes=input(form,'Observações','textarea',p?.notes??''),url=input(form,'Checkout','url',p?.checkout_url??'');name.required=true;const submit=e('button','Salvar','primary'),msg=e('p');submit.type='submit';form.append(submit,button('Cancelar',()=>redraw()),msg);section.append(form);box.prepend(section);
   form.addEventListener('submit',async ev=>{ev.preventDefault();submit.disabled=true;try{await api.financeProductSave({p_id:p?.id??null,p_version:p?.version??null,p_data:{name:name.value.trim(),category:p?.category??category,duration:duration.value,price_cents:price.value.trim()?centavos(price.value):null,pix_cents:pix.value.trim()?centavos(pix.value):null,deliverables:deliver.value.split('\n').map(s=>s.trim()).filter(Boolean),notes:notes.value,checkout_url:url.value.trim()||null}});notice('Oferta salva para conferência.');await mount();}catch(err){msg.textContent=err.message;submit.disabled=false;}});
  }
+ let byMonth=false;
+ function dashboard(box,family=false){
+ const book=family?null:personalView(data.book,page),colors=['#ef6428','#137e77','#314c67','#ec9970','#7ba9b3','#806452','#a9b9af','#b74b42'];
+ const sum=a=>a.reduce((s,x)=>s+x.cents,0);
+ const periods=MONTHS.map((name,i)=>{
+ const key=year+'-'+String(i+1).padStart(2,'0'),sums=faturamento(data,payments(),key).sums;
+ if(family){
+ const f=familySummary(data,payments(),key),h=household(data.book,key,sums);
+ return {name,key,income:f.entradas,out:f.saidas,receipts:['Leandro','Leonardo','Vioralda'].map((name,j)=>({name,cents:f.sources[['leandro','leonardo','pension'][j]]})),costs:[...Object.values(h.parts).flatMap(p=>p.home),...f.items.map(x=>({name:x.note||x.category,cents:x.cents}))],partial:!h.parts.leonardo.home.length||!h.parts.leandro.home.length||!h.pension};
+ }
+ const costs=costsAt(book,key),extra=book.rows.filter(r=>r.kind==='extra'&&r.month===key);
+ return {name,key,income:sums[page]+sum(extra),out:sum(costs),costs,receipts:[{name:'Aulas',cents:sums[page]},...extra.map(r=>({...r,name:r.id==='other'?'Outras entradas':r.name}))],partial:!costs.length};
+ });
+ const m=periods.find(p=>p.key===month),list=byMonth?[m]:periods,all=list.flatMap(x=>x.costs),has=all.length>0,inc=list.reduce((s,r)=>s+r.income,0),out=sum(all);
+ const root=e('section',null,'dash'),nav=e('div',null,'dnav'),tabs=e('div',null,'dtabs');
+ for(const [mode,title] of [[false,'Ano '+year],[true,'Mês']])tabs.append(button(title,()=>{byMonth=mode;redraw()},mode===byMonth?'chosen':''));
+ nav.append(tabs);monthNav(nav);root.append(nav);box.append(root);
+ const metrics=e('div',null,'dmetrics');
+ for(const [label,value,color] of [[family?'Renda familiar':'Receitas',inc,'#168268'],[family?'Contas da casa':'Despesas',has?out:null,'#cf5046'],[family?'Saldo parcial':'Lucro',has?inc-out:null,inc>=out?'#168268':'#cf5046']]){
+ const card=e('div',null,'dcard');card.style.borderBottomColor=value==null?'#d4d9db':color;
+ card.append(e('span',label),e('b',value==null?'A informar':reais(value)));metrics.append(card)}
+ root.append(metrics);
+ const car=r=>/combust[ií]vel|gasolina|etanol|diesel/i.test(r.name)?'Combustível':/ipva/i.test(r.name)?'IPVA':/manuten[cç][aã]o|oficina|pneus|troca de [oó]leo/i.test(r.name)?'Manutenção':null;
+ function ring(title,rows,key){
+ const map=new Map();for(const r of rows){const k=key(r);if(k)map.set(k,(map.get(k)||0)+r.cents)}
+ const a=[...map].sort((a,b)=>b[1]-a[1]),total=a.reduce((s,r)=>s+r[1],0),panel=e('div',null,'dpanel'),wrap=e('div',null,'dwrap'),pie=e('div',null,'dpie'),legend=e('div',null,'dlegend');
+ panel.append(e('h3',title),wrap);wrap.append(pie,legend);
+ let angle=0;const stops=[];
+ for(const [i,[label,v]] of a.entries()){
+ const color=colors[i%colors.length],pct=total?100*v/total:0,line=e('div'),dot=e('i');dot.style.background=color;
+ stops.push(color+' '+angle+'% '+(angle+=pct)+'%');
+ line.append(dot,e('span',label),e('b',pct.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'),e('small',reais(v)));legend.append(line)}
+ if(total)pie.style.background='conic-gradient('+stops.join(',')+')';else legend.append(e('span','Sem lançamentos no período.'));
+ return panel}
+ const chart=e('div',null,'dpanel'),bars=e('div',null,'dbars'),key=e('div',null,'dkey');
+ key.append(e('span','Receitas'),e('span','Despesas'));chart.append(e('h3',byMonth?m.name+' · '+year:'Evolução mensal'),key,bars);
+ const max=Math.max(1,...list.flatMap(r=>[r.income,r.out]));
+ const read=e('div',null,'dread');
+ function show(r){read.textContent=r.name+'  ·  '+reais(r.income)+' em receitas  ·  '+(r.costs.length?reais(r.out)+' em despesas':'despesas pendentes')}
+ for(const r of list){
+ const col=button('',()=>{if(!byMonth){month=r.key;day=month+'-01';redraw()}},'dcol');
+ col.setAttribute('aria-label',r.name);col.onmouseenter=col.onfocus=()=>show(r);col.onmouseleave=()=>show(m);
+ if(r===m)col.classList.add('dsel');
+ for(const v of [r.income,r.out]){const bar=e('i');bar.style.height=(Math.max(0,v)*86/max)+'%';col.append(bar)}
+ col.append(e('span',byMonth?r.name:r.name.slice(0,3)));bars.append(col)}
+ show(m);chart.append(read);
+ const grid=e('div',null,'dgrid');
+ grid.append(chart,ring(family?'Renda por pessoa':'Origem das receitas',list.flatMap(r=>r.receipts),r=>r.name),ring(family?'Despesas da casa por conta':'Despesas por categoria',all,r=>family?(r.name||'Outros'):r.area==='Casa'?'Casa':car(r)?'Veículo':/nubank|^c6$|cart[aã]o/i.test(r.name)?'Cartão':r.area==='Pessoal'?'Pessoais':r.area));
+ root.append(grid);
+ if(list.some(x=>x.partial))root.append(e('small',family?'Saldo parcial. Confira os custos da casa do Leonardo e as receitas pendentes antes de fechar o período.':'Custos incompletos. O lucro depende dos lançamentos do período.','dnote'));
+ if(!family){
+ const vehicle=e('div',null,'dvehicle'),fig=e('div',null,'dfig');
+ for(const type of ['Combustível','Manutenção','IPVA']){
+ const costs=all.filter(r=>car(r)===type),item=e('div');item.append(e('span',type),e('b',costs.length?reais(sum(costs)):'A informar'));fig.append(item)}
+ vehicle.append(fig,ring('Veículo por tipo',all,car));root.append(vehicle)}
+ }
  function personalTop(box,annual,monthly){
   const book=personalView(data.book,page),head=box.querySelector('.fp-back');
   const years=new Set([year,...book.years,...book.rows.map(r=>Number(r.month.slice(0,4)))]);
@@ -109,19 +165,17 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
    const b=button(String(y),()=>{year=y;month=y+month.slice(4);day=month+'-01';mount();},'pc-year');
    b.setAttribute('aria-pressed',String(y===year));head.append(b);
   }
-  const totals=controlYear(book,year),income=annual.sums[page]+totals.extra;
-  const top=e('div',null,'pc-top'),small=e('div',null,'pc-small');
-  const hasCosts=totals.monthly.some(m=>costsAt(book,m.month).length);
-  stat(top,'Renda',reais(income));stat(top,'Custos',hasCosts?reais(totals.costs):'A informar');stat(top,'Lucro',hasCosts?reais(income-totals.costs):'A conferir');
+  dashboard(box);
+  const small=e('div',null,'pc-small');
   const assets=positions(book,year),open=button('',()=>{tab=tab==='assets'?'agenda':'assets';redraw();},'fp-stat pc-assets');
   open.append(e('small','Investimentos ↗'),e('strong',assets.length?reais(assets.reduce((n,r)=>n+r.cents,0)):'Sem saldo'));
-  if(page==='leandro')top.append(open);else top.classList.add('pc-three');box.append(top);
+  if(page==='leandro'){small.append(open);small.classList.add('pc-three')}
   stat(small,'Faturamento do mês',reais(monthly.sums[page]));
   const lessons=book.rows.filter(r=>r.kind==='lesson'&&r.month.startsWith(String(year)));
   const current=lessons.filter(r=>r.month===month&&!r.reason);
   const roster=book.rows.filter(r=>r.kind==='member');
   stat(small,'Alunos ativos',roster.length?roster.filter(r=>!r.barter).length:lessons.length?new Set(current.map(r=>r.name)).size:confirmedActivePeople(catalog.contacts??[],page)??'A confirmar');
-  box.append(small);monthNav(box);
+  box.append(small);
   if(lessons.length){
    box.append(e('small','Parcial · '+monthly.counts.leonardo+' aulas conferidas no mês. '+annual.pending.leonardo+' registros no ano aguardam revisão. Os totais mensais antigos ficam separados.','pc-note'));
    const detail=e('details');detail.open=tab==='alunos';
@@ -274,19 +328,12 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
  }
  function family(box){
   const m=familySummary(data,payments(),month),y=familySummary(data,payments(),String(year)),metrics=e('div',null,'fp-stats');
+  if(data.book)dashboard(box,true);else{
   const top=e('div',null,'pc-top pc-three');
   stat(top,'Renda familiar · '+year,reais(y.entradas));stat(top,'Saídas · '+year,reais(y.saidas));stat(top,'Saldo · '+year,reais(y.saldo));box.append(top);
   monthNav(box);metrics.className='pc-small pc-three';
   stat(metrics,'Entrou no mês',reais(m.entradas));stat(metrics,'Saiu no mês',reais(m.saidas));stat(metrics,'Saldo do mês',reais(m.saldo));box.append(metrics);
-  if(data.book){
-   table(box,['Composição','Mês','Ano'],[['Leandro','leandro'],['Leonardo','leonardo'],['Vioralda · aposentadoria e pensão','pension']].map(([name,k])=>[name,reais(m.sources[k]),reais(y.sources[k])]).concat(['leandro','leonardo'].map(k=>['Casa · '+FINANCE_NAMES[k],reais(m.housing[k]),reais(y.housing[k])])));
-   if(!m.housing.leonardo)box.append(e('p','Custos da casa do Leonardo ainda não informados neste mês. Saldo provisório.','pc-note'));
-   box.append(e('p','Parcial · Custos da casa vêm dos dois controles. Lance aqui apenas despesas adicionais da família. Valores da empresa e investimentos ficam separados.','pc-note'));
-   if(!m.sources.pension)box.append(e('p','Renda de Vioralda pendente neste período.'));
   }
-  const rank=(title,r)=>{const sec=e('section',null,'panel fp-rank');sec.append(e('h3',title));if(!r.ranking.length){sec.append(e('p','Nenhum gasto lançado ainda.','muted'));return sec;}
-   for(const item of r.ranking){const row=e('div',null,'fp-rank-row'),bar=e('span',null,'fp-rank-bar'),fill=e('i');fill.style.width=Math.max(2,Math.round(item.share*100))+'%';bar.append(fill);row.append(e('span',item.category),bar,e('strong',reais(item.cents)),e('small',Math.round(item.share*100)+'%'));sec.append(row);}return sec;};
-  const ranks=e('div',null,'fp-rank-grid');ranks.append(rank('Onde o dinheiro foi no mês',m),rank('Onde o dinheiro foi em '+year,y));box.append(ranks);
   const form=e('form',null,'panel form-grid fp-expense');form.append(e('h3','Lançar gasto'));const d=input(form,'Data','date',month===today().slice(0,7)?today():month+'-01'),v=input(form,'Valor (R$)'),cat=select(form,'Categoria',EXPENSE_CATEGORIES.map(c=>[c,c])),note=input(form,'Descrição (ex.: aluguel, mercado do mês)');v.required=true;v.inputMode='decimal';d.required=true;
   const submit=e('button','Lançar gasto','primary'),msg=e('p');submit.type='submit';form.append(submit,msg);box.append(form);let request=crypto.randomUUID();
   form.addEventListener('submit',async ev=>{ev.preventDefault();msg.textContent='';let cents;try{cents=centavos(v.value);if(!cents)throw Error('Informe um valor maior que zero.');}catch(err){msg.textContent=err.message;return;}

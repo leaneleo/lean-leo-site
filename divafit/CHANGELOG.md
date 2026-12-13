@@ -1,3 +1,7 @@
+## 2026-12-13 · Painéis financeiros
+
+Visões mensal e anual, gastos do veículo, composição da renda familiar e contas da casa. Incluídos o DAS no CNPJ e uma única linha de datas por fechamento.
+
 ## 2026-12-13 · Fechamento de serviços
 
 O texto para copiar inclui os dias das aulas de serviço com datas confirmadas.

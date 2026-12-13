@@ -92,3 +92,11 @@ test('Conferência diária inclui uma recuperação sem duplicar cópias ou pend
  const stats=faturamento({entries:[],book},[],'2026');
  assert.equal(stats.counts.leonardo,3);assert.equal(stats.sums.leonardo,300);assert.equal(stats.pending.leonardo,1);
 });
+
+test('DAS do MEI entra no CNPJ e fica fora dos dois controles pessoais',async()=>{
+ const {companyLabels,companySummary,personalView}=await import('../finance-control.js');
+ const book={rows:[{kind:'company',group:'mei',method:'pix',month:'2026-12',cents:123}]};
+ assert.ok(companyLabels.mei);
+ assert.equal(companySummary(book,'2026').total,123);
+ for(const who of ['leandro','leonardo'])assert.equal(personalView(book,who).rows.length,0);
+});

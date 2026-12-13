@@ -49,3 +49,11 @@ Nomes tocam para o visor; sem + são atendimentos separados. O + acrescenta uma 
 Leandro confirmou depois as pessoas e responsáveis por cobrança. As regras ficam somente no banco privado, no campo source.calculator dos contatos, com data de início. O teclado usa pessoas confirmadas; o contador exclui serviços. Duplas e trios da mesma família recebem automaticamente a modalidade correspondente ao número de participantes. Pessoas de famílias diferentes ou datas anteriores à vigência continuam sem preço inferido. Os lançamentos existentes não são recalculados. As regras pessoais e valores ditados não são publicados neste repositório.
 
 O fechamento agrupa os registros novos pela lista de participantes, e não pelo código interno de tarifa: pessoa sozinha, dupla específica e trio específico têm quantidades e valores separados. Trocar a ordem dos nomes não cria uma composição diferente. Os códigos de tarifa nunca são botões de aluno.
+
+### 13/12/2026 · Painéis aprovados
+
+Ano e mês usam as mesmas fontes dos controles pessoais. A coluna de cada mês seleciona o período. Sem despesas informadas, o painel pessoal deixa o lucro em aberto. A visão familiar soma as rendas pessoais e os benefícios cadastrados, descontando contas da casa e despesas familiares adicionais. O saldo é parcial. As roscas substituem o resumo repetido.
+
+O gráfico do veículo agrupa gastos pelo nome, sem criar lançamentos. Saldos de investimentos não representam receitas. A categoria mei exige a atualização da validação em supabase/personal_book.sql antes do uso real. Nenhuma taxa foi pré-fixada.
+
+Os rascunhos agrupam as datas das sessões confirmadas em uma linha cronológica por destinatário, inclusive para serviços. O envio permanece manual.

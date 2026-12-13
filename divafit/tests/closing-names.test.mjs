@@ -31,18 +31,25 @@ test('fechamento: somente aulas individuais usa nome e teve, sem sozinho',()=>{
 test('Datas confirmadas ficam em ordem, sem repetição e antes do total',()=>{
  const snapshot={format_version:2,contact:'Pessoa A',address:'Responsável',closing:'Até mais!',total_cents:19000,rows:[{...row([a],2),days:[10,2]},{...row([a],2),days:[8,4,2]},{...row([a],0),days:[18]}]};
  const text=closingText({snapshot,month:'2026-12-01'},new Date('2026-12-10T23:00:00Z'));
- assert.match(text,/Boa noite, Responsável\.\n\*FECHAMENTO DEZEMBRO - 2026\*\nPessoa A teve 4 aulas\.\nTreinou DIA: 02 - 04 - 08 - 10\nTotal: R\$\s190,00\nAté mais!/);
+ assert.match(text,/Boa noite, Responsável\.\n\*FECHAMENTO DEZEMBRO - 2026\*\nPessoa A teve 4 aulas\.\nDias das sessões: 02 - 04 - 08 - 10\nTotal: R\$\s190,00\nAté mais!/);
 });
 test('Uma cobrança compartilhada exibe só o responsável e os dias de todas as aulas',()=>{
  const s={format_version:2,contact:'Pessoa A',recipient_only:true,rows:[{...row([a,b],1),days:[11]},{...row([a],1),days:[5]}]};
- assert.equal(closingDetails(s).text,'Pessoa A teve 2 aulas.\nTreinou DIA: 05 - 11');
+ assert.equal(closingDetails(s).text,'Pessoa A teve 2 aulas.\nDias das sessões: 05 - 11');
 });
-test('Cada composição tem sua própria sequência de dias',()=>{
+test('Uma linha de dias reúne todas as composições',()=>{
  const result=closingDetails({format_version:2,rows:[{...row([a],1),days:[1]},{...row([a,b],1),days:[23]}]});
- assert.match(result.text,/1 aula\.\nTreinou DIA: 01\n.*1 aula\.\nTreinou DIA: 23$/);
+ assert.match(result.text,/1 aula\.\n.*1 aula\.\nDias das sessões: 01 - 23$/);
 });
 test('serviço inclui apenas datas disponíveis, em ordem e sem repetição',()=>{
  const service=days=>closingDetails({format_version:2,rows:[{service:true,label:'Laboral',quantity:3,days}]}).text;
- assert.equal(service([9,7,7]),'Laboral: 3 aulas.\nDia de aula: 07 - 09');
+ assert.equal(service([9,7,7]),'Laboral: 3 aulas.\nDias das sessões: 07 - 09');
  assert.equal(service([]),'Laboral: 3 aulas.');
+});
+test('Dupla e trio compartilham uma linha cronológica sem datas repetidas',()=>{
+ const {text}=closingDetails({format_version:2,rows:[
+  {...row([a,b],2),days:[10,3]}, {...row([a,b,c],2),days:[3,7]}
+ ]});
+ assert.equal(text.split('Dias das sessões:').length,2);
+ assert.ok(text.endsWith('Dias das sessões: 03 - 07 - 10'));
 });
