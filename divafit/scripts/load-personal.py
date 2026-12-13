@@ -30,4 +30,12 @@ with psycopg.connect(host='127.0.0.1',dbname=sys.argv[2]) as db:
         if len(codes)>1:
             closing['recipient_only']=True
         source={'calculator':{'kind':'pessoa','people':codes,'active':True,'starts_on':'2026-01-01','bill_to':recipient},'closing':closing}
-        db.execute("insert into private.finance_contacts(bucket,name,address,client_codes,source) values('leonardo',%s,%s,%s,%s)",(recipient,recipient,codes,Jsonb(source)))
+        invoice_codes=codes.copy()
+        for group in [r['group'] for r in members if r.get('group')]:
+            if len(codes)!=2 or set(group['people'])!=set(codes) or not group['code'].startswith('sheet-group-') or group['cents']<=0:
+                raise ValueError('Rever composição da dupla')
+            group_id=db.execute("insert into private.finance_clients(bucket,name,code) values ('leonardo',%s,%s) returning id",(group['name'],group['code'])).fetchone()[0]
+            db.execute('insert into private.finance_rates(client_id,starts_on,cents) values (%s,%s,%s)',(group_id,group['start'],group['cents']))
+            source['calculator']['tariffs']={'2':group['code']}
+            invoice_codes.append(group['code'])
+        db.execute("insert into private.finance_contacts(bucket,name,address,client_codes,source) values('leonardo',%s,%s,%s,%s)",(recipient,recipient,invoice_codes,Jsonb(source)))

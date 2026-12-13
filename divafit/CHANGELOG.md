@@ -1,3 +1,11 @@
+## 2026-12-12 · Aula conjunta
+
+Tarifa de dupla separada do valor individual e atribuída uma só vez ao responsável.
+
+## 2026-12-12 · Tarifas do segundo personal
+
+Valor individual no teclado e referência de permuta separada do faturamento. Histórico preservado.
+
 ## 2026-12-12 · Lista ativa do segundo personal
 
 Nomes curtos no teclado, permuta sem faturamento e rascunho da dupla com destinatário único.

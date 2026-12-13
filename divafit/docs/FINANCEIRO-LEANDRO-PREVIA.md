@@ -33,3 +33,9 @@ A carga anterior incluía apenas resumos. Passar também o JSON privado de cadas
 ## Lista confirmada do segundo personal
 
 Usar o arquivo privado de ativos no sexto argumento. O cadastro completo e o rótulo da calculadora são independentes. A permuta aparece no teclado, sem contato de cobrança ou receita. Os valores históricos permanecem separados da lista atual. Usar a versão atualizada de financeiro_fechamentos_nomes.sql antes da preparação dos rascunhos para respeitar recipient_only. A dupla compartilha um destinatário. A tarifa continua pendente de confirmação, sem reaproveitar preço individual. Nenhum envio automático.
+
+## Vigências individuais
+
+Na carga privada de teste, usar o arquivo de valores atualizado como sexto argumento. As novas vigências começam em 12/12/2026, data local da confirmação. A referência de permuta só aparece para consulta. A tarifa financeira continua zerada. O valor individual não se estende à dupla. Não alterar os resumos mensais nem criar tarifas individuais ou coletivas pendentes.
+
+A atualização de valores inclui a tarifa confirmada da dupla no campo group do responsável. A modalidade é separada dos dois cadastros, vinculada a um único contato de fechamento e usada uma vez quando os nomes são unidos com +. A tarifa individual do segundo participante não foi informada. Esta atualização substitui a pendência anterior sobre a tarifa conjunta.

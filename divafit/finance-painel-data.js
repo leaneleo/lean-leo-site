@@ -103,6 +103,7 @@ export function calculatorPeople(data,contacts,bucket,all=false){
  const confirmed=contacts.filter(c=>c.bucket===bucket&&c.source?.calculator?.active===true&&c.source.calculator.kind==='pessoa');
  const codes=new Set(confirmed.length?confirmed.flatMap(c=>c.source.calculator.people):contacts.filter(c=>c.bucket===bucket).flatMap(c=>[c.name,...c.client_codes]));
  return clients.filter(c=>{
+  if(c.code?.startsWith('sheet-group-'))return false;
   if(bucket==='leonardo'&&clients.some(x=>x.member))return Boolean(c.member)||(!c.code.startsWith('sheet-person-')&&all);
   if(bucket==='leonardo'&&c.code?.startsWith('sheet-person-'))return true;
   if(!data.rates.some(r=>r.client_id===c.id))return false;

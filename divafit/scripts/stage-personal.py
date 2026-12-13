@@ -55,5 +55,5 @@ if len(sys.argv)>5:
     rows.extend(lessons)
 roster=json.loads(Path(sys.argv[6]).read_text()) if len(sys.argv)>6 else []
 for r in roster:
-    rows.append(dict(kind='member',person='leonardo',id=r['code'],month='2026-01',short=r['short'],name=r['name'],barter=r['barter'],billTo=r['billTo']))
+    rows.append(dict(kind='member',person='leonardo',id=r['code'],month='2026-01',short=r['short'],name=r['name'],barter=r['barter'],billTo=r['billTo'],referenceFrom=r.get('referenceFrom'),referenceCents=r.get('referenceCents')))
 Path(out).write_text(json.dumps(dict(roster=roster,singleton=True,version=0,years=[2026],barter=[str(uuid.UUID(barter))],rows=rows),ensure_ascii=False))

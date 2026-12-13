@@ -77,3 +77,12 @@ test('Permuta do segundo personal aparece com nome curto e conta apenas aula',()
  assert.equal(faturamento(data,[],'2026').counts.leonardo,1);
  assert.equal(faturamento(data,[],'2026').sums.leonardo,0);
 });
+import {configuredGroupRate,rateFor} from '../finance-painel-data.js';
+test('Tarifa de dupla não vira aluno nem se soma a duas individuais',()=>{
+ const bucket='leonardo',day='2026-12-12';
+ const data={clients:['a','b','sheet-group-test'].map(code=>({id:code,code,name:code,bucket})),rates:[{client_id:'a',starts_on:day,cents:900},{client_id:'sheet-group-test',starts_on:day,cents:1100}]};
+ const contacts=[{bucket,source:{calculator:{kind:'pessoa',active:true,starts_on:day,people:['a','b'],tariffs:{2:'sheet-group-test'}}}}];
+ for(const pair of [['a','b'],['b','a']])assert.equal(rateFor(data.rates,configuredGroupRate(data,contacts,bucket,pair,day),day),1100);
+ assert.equal(configuredGroupRate(data,contacts,bucket,['b'],day),null);
+ assert.equal(calculatorPeople(data,contacts,bucket,true).some(c=>c.code==='sheet-group-test'),false);
+});
