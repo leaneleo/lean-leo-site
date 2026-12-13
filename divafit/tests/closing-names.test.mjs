@@ -41,3 +41,8 @@ test('Cada composição tem sua própria sequência de dias',()=>{
  const result=closingDetails({format_version:2,rows:[{...row([a],1),days:[1]},{...row([a,b],1),days:[23]}]});
  assert.match(result.text,/1 aula\.\nTreinou DIA: 01\n.*1 aula\.\nTreinou DIA: 23$/);
 });
+test('serviço inclui apenas datas disponíveis, em ordem e sem repetição',()=>{
+ const service=days=>closingDetails({format_version:2,rows:[{service:true,label:'Laboral',quantity:3,days}]}).text;
+ assert.equal(service([9,7,7]),'Laboral: 3 aulas.\nDia de aula: 07 - 09');
+ assert.equal(service([]),'Laboral: 3 aulas.');
+});

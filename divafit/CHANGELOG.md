@@ -1,3 +1,7 @@
+## 2026-12-13 · Fechamento de serviços
+
+O texto para copiar inclui os dias das aulas de serviço com datas confirmadas.
+
 ## 2026-12-12 · Dias de treino nos rascunhos
 
 Fechamentos dos dois professores incluem as datas confirmadas em ordem. Incluída conferência das datas importadas e da permuta, sem ativar envio.
