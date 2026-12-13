@@ -124,3 +124,17 @@ test('Compra na fatura não é somada duas vezes',()=>{
  assert.equal(controlYear(book,2026).costs,5000);
  assert.equal(costsAt(book,'2026-12').length,2);
 });
+
+test('Valores individuais e da dupla respeitam o dia selecionado e não se somam na dupla',()=>{
+ const bucket='leonardo',day='2026-11-01',clients=['a','b','pair'].map(code=>({code,id:code,name:code,bucket}));
+ const data={clients,rates:clients.map(c=>({client_id:c.id,starts_on:day,cents:11000}))};
+ const contacts=[{bucket,source:{calculator:{active:true,kind:'pessoa',people:['a','b'],starts_on:'2026-01-01',tariffs:{'2':'pair'}}}}];
+ const pair=configuredGroupRate(data,contacts,bucket,['b','a'],day);
+ assert.equal(rateFor(data.rates,pair,'2026-10-31'),null);
+ assert.equal(rateFor(data.rates,pair,day),11000);
+ assert.equal(rateFor(data.rates,'a',day)+rateFor(data.rates,'b',day),22000);
+ data.rates.push({client_id:'a',starts_on:'2026-11-03',cents:12000});
+ assert.equal(rateFor(data.rates,'a',day),11000);
+ assert.equal(rateFor(data.rates,'a','2026-11-03'),12000);
+ assert.equal(rateFor(data.rates,pair,'2026-11-03'),11000);
+});

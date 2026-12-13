@@ -1,3 +1,7 @@
+## 2026-12-13 · Vigência do segundo personal
+
+Alunos e valores exibe a data da agenda e usa essa data como sugestão ao reajustar. A dupla conserva tarifa própria.
+
 ## 2026-12-13 · Competência corrente e ajustes financeiros
 
 Recorrências limitadas ao mês iniciado, painel da empresa, referências de pagamento, custos na fatura, datas de início, avisos de reajuste e confirmação de cópia.

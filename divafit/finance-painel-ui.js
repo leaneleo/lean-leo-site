@@ -307,6 +307,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
    return;
   }
   const form=e('form',null,'panel fp-calculator'),display=e('div',null,'fp-calc-display'),pad=e('div',null,'fp-calc-pad'),toolbar=e('div',null,'fp-calc-toolbar'),total=e('strong'),message=e('p',null,'muted');
+  if(page==='leonardo')form.append(e('small','Valores da aula de '+dateLabel(day),'pc-note'));
   form.dataset.financeCalculator='true';display.setAttribute('aria-live','polite');display.setAttribute('aria-label','Atendimentos selecionados');
   let groups=[],tariffs=new Map(),joining=false,all=false,request=crypto.randomUUID(),busySave=false;
   const recorded=new Set(calendarData.filter(v=>v.bucket===page&&v.day===day&&v.kind==='aula'&&v.status==='confirmado').flatMap(v=>v.source?.participants?.length?v.source.participants:[v.client_id]));
@@ -321,7 +322,7 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
    });
    for(const person of people()){const selected=groups.some(g=>g.includes(person.id)),key=button(person.label,()=>{try{groups=calculatorTap(groups,person.id,joining);joining=false;drawCalc();}catch(err){message.textContent=err.message;}},'fp-calc-key'+(selected?' selected':''));key.disabled=selected||recorded.has(person.id);key.setAttribute('aria-pressed',String(selected));if(recorded.has(person.id))key.append(e('small','Registrado'));
     else if(person.member?.barter)key.append(e('small',person.member.referenceFrom&&person.member.referenceFrom<=day?'Permuta · '+reais(person.member.referenceCents):'Permuta'));
-    else if(page==='leonardo'&&rateFor(data.rates,person.id,day)===null)key.append(e('small',catalog.contacts?.some(c=>c.bucket===page&&c.source?.calculator?.tariffs?.['2']&&c.source.calculator.people.includes(person.code))?'Em dupla':'Conferir valor'));
+    else if(page==='leonardo'&&rateFor(data.rates,person.id,day)===null)key.append(e('small',catalog.contacts?.some(c=>c.bucket===page&&c.source?.calculator?.tariffs?.['2']&&c.source.calculator.people.includes(person.code))?'Sem tarifa individual nesta data':'Conferir valor'));
     else if(person.member)key.append(e('small',reais(rateFor(data.rates,person.id,day))));
     pad.append(key);}
    plus.classList.toggle('selected',joining);plus.setAttribute('aria-pressed',String(joining));total.textContent=reais(sum);save.disabled=!ready||joining||day>today()||busySave;if(joining)message.textContent='Agora toque em quem treinou junto.';
@@ -350,18 +351,24 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
   const records=calendarData.filter(v=>v.bucket===page&&v.day===day&&v.kind==='aula'&&!v.archived&&v.status!=='cancelado');if(records.length)table(box,['Atendimento','Valor','Situação',''],records.map(v=>[v.source?.participants?.length?v.source.participants.map(label).join(' + '):data.clients.find(c=>c.id===v.client_id)?.name||'Modalidade',reais(v.cents),v.status==='a_revisar'?'A conferir':v.status,button('Cancelar',async()=>{if(!confirm('Cancelar este registro, preservando o histórico?'))return;try{await api.financeEntryCancel({p_id:v.id,p_version:v.version});cache.clear();await mount();}catch(err){notice(err.message,'error');}})]));
  }
  function students(box){
-  const rows=studentRateRows(data,catalog.contacts??[],page,today()),slot=e('div'),section=e('section',null,'panel');
+  const priceDay=page==='leonardo'?day:today();
+  const rows=studentRateRows(data,catalog.contacts??[],page,priceDay),slot=e('div'),section=e('section',null,'panel');
   box.append(section);section.append(e('h3','Alunos e valores'),slot);
-  if(page==='leonardo')section.append(e('p','Informe a data de início de cada aluno para ativar os avisos.','pc-note'));
+  if(page==='leonardo')section.append(e('h4','Valores para a agenda de '+dateLabel(priceDay)),e('p','O reajuste vale para novos registros a partir da data escolhida. Aulas já salvas mantêm o valor original.','pc-note'),e('p','Informe a data de início de cada aluno para ativar os avisos.','pc-note'));
   function editRate(c){
    const f=e('form',null,'panel form-grid pc-edit');slot.replaceChildren(f);f.append(e('h3','Reajustar · '+c.label));
-   const v=input(f,'Novo valor da aula (R$)'),d=input(f,'Válido a partir de','date',today()),b=e('button','Salvar reajuste','primary'),msg=e('p');
+   const v=input(f,'Novo valor da aula (R$)'),d=input(f,'Válido a partir de','date',priceDay),b=e('button','Salvar reajuste','primary'),msg=e('p');
+   if(page==='leonardo'){
+    const help=e('p',null,'pc-note');f.append(help);
+    d.onchange=()=>{const next=data.rates.filter(r=>r.client_id===c.id&&r.starts_on>d.value).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0];
+    help.textContent=!d.value?'Selecione a vigência.':d.value>priceDay?'A agenda de '+dateLabel(priceDay)+' continuará com o valor anterior.':next?'Há outra tarifa a partir de '+dateLabel(next.starts_on)+'.':'A calculadora usará este valor a partir de '+dateLabel(d.value)+'.'};d.onchange();
+   }
    v.required=d.required=true;v.inputMode='decimal';b.type='submit';f.append(b,button('Cancelar',()=>slot.replaceChildren()),msg);
    f.scrollIntoView({block:'center'});v.focus({preventScroll:true});
    f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;
    try{const cents=centavos(v.value);if(!cents)throw Error('Informe um valor positivo.');
     if(data.rates.some(r=>r.client_id===c.id&&r.starts_on===d.value))throw Error('Já existe uma tarifa nessa data. Escolha outra vigência.');
-    await api.financeRateSave({p_client:c.id,p_day:d.value,p_cents:cents});await mount();notice('Reajuste salvo.');}
+    await api.financeRateSave({p_client:c.id,p_day:d.value,p_cents:cents});await mount();notice(page==='leonardo'?'Reajuste salvo a partir de '+dateLabel(d.value)+'. Agenda de '+dateLabel(priceDay)+' · '+reais(rateFor(data.rates,c.id,priceDay)):'Reajuste salvo.');}
    catch(err){msg.textContent=err.message;b.disabled=false}};
   }
   const add=e('details');add.append(e('summary','Cadastrar aluno / modalidade'));const f=e('form',null,'form-grid'),n=input(f,'Nome'),c=input(f,'Código da modalidade'),v=input(f,'Valor da aula (R$)'),d=input(f,'Início da tarifa','date',today()),b=e('button','Cadastrar','primary'),msg=e('p');b.type='submit';f.append(b,msg);add.append(f);section.append(add);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await api.financeClientCreate({p_bucket:page,p_name:n.value.trim(),p_code:c.value.trim(),p_cents:centavos(v.value),p_starts_on:d.value});await mount();}catch(err){msg.textContent=err.message;b.disabled=false;}});
@@ -371,11 +378,11 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
   alerts.append(result);period.onchange=()=>{if(period.value)result.textContent=reminders(page,period.value).join(' • ')||'Nenhum aviso com as datas cadastradas.'};period.onchange();section.insertBefore(alerts,grid);
   for(const c of rows){
    const k=c.code,card=e('article',null,'person'),barter=data.barterIds.has(c.id);
-   card.append(e('b',c.label),e('strong',barter?'Permuta':reais(rateFor(data.rates,c.id,today()))));
+   card.append(e('b',c.label),e('strong',barter?'Permuta':reais(rateFor(data.rates,c.id,priceDay))));
    if(barter){const start=input(card,'Início','date',starts[k]||'');start.onchange=()=>{saveStart(c,start)};card.append(e('small','Sem cobrança ou aviso de reajuste.'))}
    if(!barter){
     card.append(button('Reajustar',()=>editRate(c)));
-    const next=data.rates.filter(x=>x.client_id===c.id&&x.starts_on>today()).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0];
+    const next=data.rates.filter(x=>x.client_id===c.id&&x.starts_on>priceDay).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0];
     if(next)card.append(e('small',reais(next.cents)+' a partir de '+dateLabel(next.starts_on)));
     if(c.kind!=='grupo'){
      const start=input(card,'Início','date',starts[k]||'');start.max=today();

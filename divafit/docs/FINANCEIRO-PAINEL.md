@@ -63,3 +63,7 @@ Os rascunhos agrupam as datas das sessões confirmadas em uma linha cronológica
 A visão do livro calcula as recorrências até o mês corrente de Brasília. Nenhuma linha é criada antecipadamente ao abrir um ano. A parcela de renda transferida exige base mensal confirmada e reduz a fonte original pelo mesmo valor. Aulas da agenda que coincidem em aluno, dia, quantidade unitária e valor com a planilha são contadas uma vez. Compras na fatura continuam visíveis no veículo.
 
 As datas de início e exceções ficam no livro privado. Os alertas acompanham a competência dois meses antes da vigência. A cópia é manual. A empresa usa relatórios consolidados e lista pagamentos individuais fora da cobertura. Instalar a função personal_row_save antes da interface.
+
+### 13/12/2026 · Vigência da agenda
+
+O segundo personal consulta os valores no dia selecionado e pode escolher outra vigência. Aulas salvas preservam os valores originais. A dupla usa a modalidade cadastrada.
