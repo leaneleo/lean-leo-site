@@ -1,3 +1,7 @@
+## 2026-12-12 · Revisão do histórico mensal
+
+Filtro por competência e detalhamento por dias, com cópias separadas do faturamento.
+
 ## 2026-12-12 · Separação dos teclados
 
 Restringidos ao Leonardo os estilos de seleção, legenda de preço e disposição compacta. Conferência do teclado consolidado registrada na documentação.

@@ -49,7 +49,7 @@ for k,(owner,name,x) in enumerate([
 assert sum(r['cents'] for r in rows if r['kind']=='asset')==money(s['D228'].value)
 if len(sys.argv)>5:
     lessons=json.loads(Path(sys.argv[5]).read_text())
-    assert all(r['kind']=='lesson' and r['month'].startswith('2026-') and r['person']=='leonardo'
+    assert all(r['kind'] in ('lesson','lesson_copy') and r['month'].startswith('2026-') and r['person']=='leonardo'
                and (r['reason'] or (r['count']>0 and r['rate']>0 and r['rate']*r['count']==r['cents'])) for r in lessons)
     assert len(set(r['id'] for r in lessons))==len(lessons)
     rows.extend(lessons)

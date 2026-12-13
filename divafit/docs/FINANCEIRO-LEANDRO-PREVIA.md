@@ -49,3 +49,9 @@ Executar node --test tests/finance*.mjs, scripts/test-finance-sql.mjs e scripts/
 ## Preservação da calculadora consolidada
 
 A aparência compacta do segundo teclado é exclusiva da agenda do Leonardo. Preservar nomes, ordem, modalidades, seleção e disposição do teclado do Leandro. Comparação com b079acb usando os mesmos cadastros privados em ambos os testes confirmou 16 botões principais e 30 na lista expandida, na mesma ordem. A única diferença monetária foi a permuta aprovada. Mantido o avanço de data solicitado depois do registro confirmado. A prévia privada passou a usar uma cópia das regras da calculadora consolidada.
+
+## Conferência diária do histórico de 2026
+
+Usar o arquivo privado de conferência em lugar do JSON inicial de aulas. Mantidos os valores históricos. Quando a quantidade estava ausente ou divergente, considerar somente o caso em que o nome corresponde à aba e as datas marcadas multiplicadas pela tarifa histórica reproduzem o total informado. A quantidade original permanece em originalCount. As cópias integrais com as mesmas marcações, total e preço ficam visíveis em lesson_copy e não participam da soma. Não confundir marcações com comprovantes de recebimento.
+
+A tela do segundo personal apresenta as pendências, recuperações e repetições por competência, com células e dias para conferência. Novos casos de total zerado foram isolados. O filtro é local. Nenhuma alteração na planilha de origem, produção ou calculadora do primeiro personal.

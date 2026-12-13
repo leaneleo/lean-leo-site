@@ -86,3 +86,9 @@ test('Tarifa de dupla não vira aluno nem se soma a duas individuais',()=>{
  assert.equal(configuredGroupRate(data,contacts,bucket,['b'],day),null);
  assert.equal(calculatorPeople(data,contacts,bucket,true).some(c=>c.code==='sheet-group-test'),false);
 });
+test('Conferência diária inclui uma recuperação sem duplicar cópias ou pendências',()=>{
+ const entry={kind:'lesson',month:'2026-11',person:'leonardo',rate:100,count:3,cents:300,audit:'recovered',originalCount:null};
+ const book={rows:[entry,{...entry,kind:'lesson_copy',audit:'repeat'},{...entry,reason:'Revisar',audit:'review'}]};
+ const stats=faturamento({entries:[],book},[],'2026');
+ assert.equal(stats.counts.leonardo,3);assert.equal(stats.sums.leonardo,300);assert.equal(stats.pending.leonardo,1);
+});

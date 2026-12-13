@@ -128,9 +128,32 @@ export function createFinanceWorkspace({api,isAdmin,payments,notice,editPayment=
    detail.append(e('summary','Alunos e valores · '+MONTHS[Number(month.slice(5))-1]));
    table(detail,['Nome','Aulas','Valor da aula','Total'],current.map(r=>[r.name,r.count,reais(r.rate),reais(r.cents)]));
    box.append(detail);
-   const check=e('details');check.append(e('summary','Conferir registros de '+year));
-   table(check,['Mês','Aba','Nome na célula','Aulas','Tarifa','Total','Conferir'],lessons.filter(r=>r.reason).map(r=>[r.month.slice(5),r.name,r.label,r.count??'Erro',reais(r.rate),reais(r.cents),r.reason]));
-   box.append(check);
+   const copies=book.rows.filter(r=>r.kind==='lesson_copy'&&r.month.startsWith(String(year)));
+   const sets=[['Pendências',lessons.filter(r=>r.reason)],['Conferidos pelas datas',lessons.filter(r=>r.audit==='recovered')],['Repetições fora da soma',copies]];
+   for(const [title,records] of sets){
+    if(!records.length)continue;
+    const check=e('details',null,'pc-audit');
+    check.append(e('summary',title+' · '+records.length+' em '+year));
+    const toolbar=e('div',null,'fp-tabs'),panel=e('div');
+    const picker=select(toolbar,'Filtrar por mês',[['','Ano inteiro'],...MONTHS.map((name,i)=>[String(i+1).padStart(2,'0'),name])]);
+    function renderAudit(){
+     const items=records.filter(r=>!picker.value||r.month.endsWith(picker.value)).sort((a,b)=>a.month.localeCompare(b.month)||a.name.localeCompare(b.name));
+     panel.replaceChildren();
+     if(!items.length)panel.append(e('p','Nenhum registro neste mês.'));
+     for(const r of items){
+      const card=e('article',null,'pc-audit-item');
+      const original=Object.hasOwn(r,'originalCount')?r.originalCount:r.count;
+      const heading=MONTHS[Number(r.month.slice(5))-1]+' · '+r.name;
+      card.append(e('strong',heading),e('small','Nome na planilha · '+r.label.trim()+(r.cells?' · '+r.cells:'')));
+      card.append(e('p',r.reason||'As '+r.count+' datas confirmam o total pela tarifa histórica.'));
+      card.append(e('small','Aulas no resumo · '+(original??'Sem valor válido')+'  /  Tarifa · '+reais(r.rate)+'  /  Total · '+reais(r.cents)));
+      if(r.dates)card.append(e('small',r.dates.length?'Dias marcados ('+r.dates.length+') · '+r.dates.join(', '):'Sem marcações nominais'));
+      panel.append(card);
+     }
+    }
+    picker.addEventListener('change',renderAudit);renderAudit();check.append(toolbar,panel);box.append(check);
+   }
+
   }
   if(book.rows.some(r=>r.kind==='review'&&r.month.startsWith(String(year))))box.append(e('small','Parcial · Confira as despesas separadas em Controle. Investimentos de todos os titulares ficam fora da renda.','pc-note'));
   if(tab==='assets'){
