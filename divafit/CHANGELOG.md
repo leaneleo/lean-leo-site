@@ -1,3 +1,7 @@
+## 2026-12-12 · Validação do financeiro
+
+Teste de gravação isolada, permissões e concorrência. Calculadora com valores mais legíveis e duas colunas em telas estreitas.
+
 ## 2026-12-12 · Aula conjunta
 
 Tarifa de dupla separada do valor individual e atribuída uma só vez ao responsável.

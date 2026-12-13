@@ -39,3 +39,9 @@ Usar o arquivo privado de ativos no sexto argumento. O cadastro completo e o ró
 Na carga privada de teste, usar o arquivo de valores atualizado como sexto argumento. As novas vigências começam em 12/12/2026, data local da confirmação. A referência de permuta só aparece para consulta. A tarifa financeira continua zerada. O valor individual não se estende à dupla. Não alterar os resumos mensais nem criar tarifas individuais ou coletivas pendentes.
 
 A atualização de valores inclui a tarifa confirmada da dupla no campo group do responsável. A modalidade é separada dos dois cadastros, vinculada a um único contato de fechamento e usada uma vez quando os nomes são unidos com +. A tarifa individual do segundo participante não foi informada. Esta atualização substitui a pendência anterior sobre a tarifa conjunta.
+
+## Validação isolada em 12/12/2026
+
+Carga privada validada em PostgreSQL local descartável, com autenticação simulada, sem acesso à produção. O teste incluiu duas pessoas por aula, repetição da requisição, permuta, destinatário único, atualização de gasto, investimento, permissões e conflito de versão. O banco de teste não substitui a migração do ambiente real. A prévia local em HTML permanece volátil.
+
+Executar node --test tests/finance*.mjs, scripts/test-finance-sql.mjs e scripts/test-finance-v2-sql.mjs com PGlite, e scripts/test-finance-painel-dom.mjs com jsdom. A interface HTML foi testada em Chromium nas larguras 320, 390 e 1366, inclusive após registrar a dupla e avançar o dia. O cabeçalho exclusivo da simulação foi ajustado para não alargar a página. Falta teste físico e validação dos dados pendentes antes da migração.

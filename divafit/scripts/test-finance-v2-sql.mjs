@@ -23,6 +23,26 @@ await one(sql,['20000000-0000-4000-8000-000000000003',JSON.stringify([{client_id
 });
 const split=await one("select finance_closings('2026-11-01')");assert.equal(split[0].snapshot.total_cents,45000);assert.deepEqual(split[0].snapshot.rows.map(r=>r.code),['Aluno A','Aluno A + Aluno B','Aluno A + Aluno C']);assert.equal(split[0].status,'rascunho');
 const product=await one("select finance_product_save(null,null,$1)",[JSON.stringify({name:'Produto fictício',category:'ebooks',deliverables:['Arquivo PDF'],price_cents:1000})]);assert.equal(product.status,'rascunho');await assert.rejects(()=>one('select finance_product_save($1,999,$2)',[product.id,JSON.stringify({name:'Produto',deliverables:[]})]));
+for(const file of ['financeiro_fechamentos_nomes','personal_book']){
+ await db.exec(await readFile(new URL('../supabase/'+file+'.sql',import.meta.url),'utf8'));
+}
+await db.exec("update private.finance_contacts set source=jsonb_build_object('closing',jsonb_build_object('recipient_only',true))");
+const updated=await one("select finance_closings('2026-11-01')");
+assert.equal(updated[0].snapshot.recipient_only,true);
+assert.equal(updated[0].snapshot.total_cents,45000);
+await db.exec("insert into private.personal_book default values");
+const saveRow=(row,v)=>one('select personal_row_save($1,$2)',[JSON.stringify(row),v]);
+const cost={id:'t',kind:'cost',mode:'monthly',area:'Casa',month:'2026-10',person:'leonardo',cents:12000,name:'Teste'};
+await saveRow(cost,0);
+await assert.rejects(()=>saveRow(cost,0),/Atualize/);
+await assert.rejects(()=>saveRow({...cost,person:'leandro'},1),/titular/);
+await saveRow({...cost,cents:14500},1);
+assert.deepEqual((await one('select personal_book()')).rows,[{...cost,cents:14500}]);
+const company={id:'b',name:'Equipe',kind:'company',month:'2026-10',day:'2026-10-01',cents:12500,method:'pix',group:'team',pending:false};
+await assert.rejects(()=>saveRow({...company,day:'2026-09-01'},2),/pagamento/);
+await saveRow(company,2);
+assert.equal((await one('select personal_book()')).version,3);
 await db.exec("set request.jwt.claim.sub='"+trainer+"';set role authenticated");await deny(()=>one('select finance_catalog()'));await deny(()=>one('select * from private.finance_products'));await deny(()=>one('select * from private.finance_closings'));await deny(()=>one('select finance_provider_read()'));
-await db.exec('reset role;set role anon');await deny(()=>one('select finance_catalog()'));
+await deny(()=>one('select personal_book()'));await deny(()=>saveRow(cost,3));
+await db.exec('reset role;set role anon');await deny(()=>one('select personal_book()'));await deny(()=>one('select finance_catalog()'));
 console.log('SQL v2: catálogo privado, treino em grupo, repetição, reajuste histórico, fechamento/aprovação e bloqueio da treinadora/anônimo aprovados.');await db.close();
