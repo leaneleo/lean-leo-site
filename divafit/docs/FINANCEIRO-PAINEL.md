@@ -1,6 +1,12 @@
 # Financeiro — painel anual e páginas próprias
 
-Atualizado em 19/11/2026. Continuação autorizada por Leandro depois do primeiro financeiro.
+## Situação em 15/12/2026
+
+Produção confirmada no Netlify em 13/12, branch codex/divafit-gestao-inicial, commit 57a0a6c. O histórico das entregas está abaixo. Em 2027, construir receitas e despesas mês a mês. Nunca antecipar o ano inteiro.
+
+A última correção passou em 42 testes automatizados e em navegador com simulação de celular e computador. Falta validar a sessão autenticada em produção no celular físico e a virada real do ano.
+
+O segundo personal deve completar as datas de início e conferir a sessão pendente de dezembro. A vigência do reajuste já foi confirmada. Detalhes individuais permanecem no cadastro privado.
 
 ## Visão geral
 
