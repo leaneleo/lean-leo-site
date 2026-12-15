@@ -1,3 +1,7 @@
+## 2026-12-15 · Conferência da publicação financeira
+
+A versão 57a0a6c foi publicada em 13/12. Passaram 42 testes automatizados. A regra para 2027 mantém receitas e despesas mês a mês, sem antecipar o ano.
+
 ## 2026-12-13 · Vigência do segundo personal
 
 Alunos e valores exibe a data da agenda e usa essa data como sugestão ao reajustar. A dupla conserva tarifa própria.
