@@ -1,3 +1,16 @@
+## 2026-12-18 · Financeiro como tela inicial, aba Mês e limpeza do Controle
+
+- Login guardado no aparelho por até 30 dias sem uso (localStorage). Sair apaga na hora. Abas do navegador compartilham a mesma sessão.
+- A atualização automática (60 s) não redesenha mais a tela se nada mudou, mantém a posição da rolagem e não roda no Financeiro. Era isso que jogava a tela para o topo.
+- Enquanto o perfil carrega aparece "Carregando…" em vez da tela anterior.
+- Administradores (Leandro e Leonardo) abrem direto no Financeiro. A Elisângela continua na Visão geral.
+- Nova aba "Mês" (Leandro e Leonardo): calendário do mês com o nome curto de cada aluno no dia da aula. Toque no dia abre o Registro diário.
+- Registro diário do Leonardo vai de segunda a sábado.
+- Painel pessoal: saíram os números e a rosca de veículo (combustível, manutenção, IPVA). No Leandro entrou "Investimentos": renda fixa x renda variável (classificação pelo nome do investimento).
+- Controle: só aparece o que foi lançado (sem linhas vazias de Smart, C6, Nubank, presets e mensais de meses anteriores). Saíram "Outras entradas" e "A conferir · fora do total pessoal" no Leandro. O Leonardo mantém "Outras entradas" (salário e Casa Vila Sul).
+- Cartão de crédito: o lançamento pede só banco (C6 ou Nubank), valor e tipo.
+- finance-painel-ui.js foi reformatado (prettier) para ficar legível; sem mudança de comportamento além das acima.
+
 ## 2026-12-13 · Vigência do segundo personal
 
 Alunos e valores exibe a data da agenda e usa essa data como sugestão ao reajustar. A dupla conserva tarifa própria.

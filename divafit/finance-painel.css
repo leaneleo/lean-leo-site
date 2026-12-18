@@ -164,3 +164,21 @@
 .finance-painel .fp-tabs,.finance-painel .fp-month-nav{scroll-margin-top:160px}
 .finance-painel .dcol{scroll-margin-top:150px}
 .finance-painel .table-wrap{max-width:100%}
+/* Semana do Leonardo com sábado */
+.fp-week.fp-week-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* Aba Mês: calendário panorâmico com o nome dos alunos em cada dia */
+.fp-mes{padding:20px}
+.fp-mes-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fp-mes-head strong{font-size:1.15rem}
+.fp-mes-nav{width:38px;height:38px;border-radius:50%;border:1.5px solid #ef6428;background:white;color:#ef6428;font-size:1.3rem;line-height:1;padding:0}
+.fp-mes-nav:disabled{opacity:.35}
+.fp-mes-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:#faf5f2;border-radius:16px;padding:12px;margin:12px 0}
+.fp-mes-dow{text-align:center;font-size:.72rem;color:#9a8f89;padding:4px 0}
+.fp-mes-day{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:6px 3px;border:0;border-radius:12px;background:transparent;color:inherit;cursor:pointer;min-width:0}
+.fp-mes-day:hover{background:#fff0e6}
+.fp-mes-day b{font-weight:600;font-size:.95rem}
+.fp-mes-day.today{background:#2b2b2b;color:white}
+.fp-mes-day.today i{background:#ef6428;color:white}
+.fp-mes-names{display:flex;flex-direction:column;gap:2px;width:100%;align-items:center}
+.fp-mes-names i{font-style:normal;font-size:.62rem;line-height:1.25;background:#ffe3d2;color:#8a3416;border-radius:6px;padding:1px 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.fp-mes{padding:12px}.fp-mes-grid{gap:2px;padding:6px}.fp-mes-day{min-height:60px;padding:4px 1px}.fp-mes-names i{font-size:.55rem;padding:1px 2px}.fp-week.fp-week-6{gap:3px}}

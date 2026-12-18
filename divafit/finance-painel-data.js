@@ -94,7 +94,7 @@ export function parseClassNames(text,clients,bucket){
   if(matches.length!==1)throw Error('Confira o nome “'+name+'” na aba Alunos e valores.');if(ids.has(matches[0].id))throw Error('Uma pessoa foi informada duas vezes.');ids.add(matches[0].id);result.push(matches[0]);}
  return result;
 }
-export function weekDays(day){const d=new Date(day+'T12:00:00Z'),dow=d.getUTCDay();d.setUTCDate(d.getUTCDate()-(dow===0?6:dow-1));return Array.from({length:5},(_,i)=>{const v=new Date(d);v.setUTCDate(v.getUTCDate()+i);return v.toISOString().slice(0,10);});}
+export function weekDays(day,length=5){const d=new Date(day+'T12:00:00Z'),dow=d.getUTCDay();d.setUTCDate(d.getUTCDate()-(dow===0?6:dow-1));return Array.from({length},(_,i)=>{const v=new Date(d);v.setUTCDate(v.getUTCDate()+i);return v.toISOString().slice(0,10);});}
 export function shiftDay(day,n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 export function activePersonal(data,bucket,day){const start=shiftDay(day,-90),ids=new Set();for(const e of data.entries??[]){if(e.bucket!==bucket||e.kind!=='aula'||e.status!=='confirmado'||e.day<start||e.day>day)continue;const members=e.source?.participants?.length?e.source.participants:[e.client_id];members.forEach(id=>ids.add(id));}return ids.size;}
 export function onlineActivity(payments,month){
@@ -180,3 +180,20 @@ export function familySummary(data,payments,period){
  return {sources,housing,entradas,saidas,saldo:entradas-saidas,ranking,items:items.sort((a,b)=>b.day.localeCompare(a.day))};
 }
 export function familySeries(data,payments,year){return MONTHS.map((name,i)=>{const period=year+'-'+String(i+1).padStart(2,'0');return {name,period,...familySummary(data,payments,period)};});}
+
+// Aba "Mês": quem teve aula em cada dia do mês (nomes curtos), a partir das aulas registradas
+// e, nos meses fechados pelo Excel, da grade conferida.
+export function monthLessons({entries=[],clients=[],grid=null,bucket,month}){
+ const name=id=>clients.find(c=>c.id===id)?.name||'Aluno',days={};
+ const add=(d,n)=>{(days[d]??=[]);if(!days[d].includes(n))days[d].push(n);};
+ if(grid)for(const r of grid)add(Number(r.day),String(r.label||'').trim()||'Aluno');
+ else for(const v of entries){
+  if(v.bucket!==bucket||v.kind!=='aula'||v.status!=='confirmado'||v.archived||!v.day?.startsWith(month))continue;
+  const ids=v.source?.participants?.length?v.source.participants:[v.client_id];
+  for(const id of ids)add(Number(v.day.slice(8)),name(id));
+ }
+ for(const d in days)days[d].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ return days;
+}
+export const shortName=n=>{const p=String(n).trim().split(/\s+/);return p.length>1&&p[0].length<=3?p.slice(0,2).join(' '):p[0];};
+export function isVariableIncome(name){return /a[cç][oõ]es|\bfii\b|\betf\b|\bbdr\b|\bfia\b|multimercado|cripto|bitcoin|\bbtc\b|bolsa|ibov|stock|small caps/i.test(String(name));}

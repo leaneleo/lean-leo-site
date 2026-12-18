@@ -46,3 +46,15 @@ test('painel: relatório mensal pertence ao personal, sem duplicar aulas nem inv
  assert.equal(faturamento({entries},[],'2026-11').total,0);
  assert.equal(faturamento({entries:[entries[2],{...aula,day:'2026-02-05'}]},[],'2026-02').total,5000);
 });
+
+test('Sábado entra na semana do Leonardo e a aba Mês junta os nomes por dia',async()=>{
+ const m=await import('../finance-painel-data.js');
+ assert.deepEqual(m.weekDays('2026-12-18',6),['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19']);
+ const clients=[{id:'a',name:'Maria Souza'},{id:'b',name:'Rafa'}];
+ const entries=[{bucket:'leonardo',kind:'aula',status:'confirmado',day:'2026-12-19',source:{participants:['b','a']}},{bucket:'leonardo',kind:'aula',status:'cancelado',day:'2026-12-18',client_id:'a'},{bucket:'leandro',kind:'aula',status:'confirmado',day:'2026-12-19',client_id:'a'},{bucket:'leonardo',kind:'aula',status:'confirmado',day:'2026-11-19',client_id:'a'}];
+ assert.deepEqual(m.monthLessons({entries,clients,bucket:'leonardo',month:'2026-12'}),{19:['Maria Souza','Rafa']});
+ assert.deepEqual(m.monthLessons({grid:[{day:2,label:'Eliane'},{day:2,label:'Eliane'}],bucket:'leandro',month:'2026-11'}),{2:['Eliane']});
+ assert.equal(m.shortName('Maria Souza'),'Maria');
+ assert.equal(m.isVariableIncome('CDB BTG Pactual 100%cdi'),false);
+ assert.equal(m.isVariableIncome('Ações Itaú'),true);
+});

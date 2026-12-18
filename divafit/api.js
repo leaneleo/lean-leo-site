@@ -1,9 +1,14 @@
 import {today} from './domain.js';
 const config=window.DIVAFIT_CONFIG||{};export const configured=Boolean(config.supabaseUrl&&config.supabaseKey);
-let session=null;try{session=JSON.parse(sessionStorage.getItem('divafit.session'))}catch{}
+// Sessão guardada no aparelho por até 30 dias sem uso (como o Studio). "Sair" apaga na hora.
+const KEY='divafit.session',KEEP=30*86400;
+function stored(){try{const s=JSON.parse(localStorage.getItem(KEY)||sessionStorage.getItem(KEY));if(s?.remember_until&&s.remember_until<Date.now()/1000){localStorage.removeItem(KEY);return null}return s||null}catch{return null}}
+let session=stored();
 let recoveryPending=sessionStorage.getItem('divafit.recovery')==='true';
-function setSession(s){session=s;if(s)sessionStorage.setItem('divafit.session',JSON.stringify({...s,expires_at:s.expires_at||Date.now()/1000+s.expires_in}));else sessionStorage.removeItem('divafit.session');if(s&&!s.expires_at)s.expires_at=Date.now()/1000+s.expires_in}
-let refreshing=null;async function token(){if(!session)throw Error('Entre na sua conta.');if(session.expires_at<Date.now()/1000+60){if(!refreshing)refreshing=auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(setSession).finally(()=>{refreshing=null});await refreshing}return session.access_token}
+function setSession(s){if(s)s={...s,expires_at:s.expires_at||Date.now()/1000+s.expires_in,remember_until:Date.now()/1000+KEEP};session=s;try{sessionStorage.removeItem(KEY);if(s)localStorage.setItem(KEY,JSON.stringify(s));else localStorage.removeItem(KEY)}catch{}}
+// Outra aba renovou ou saiu: usa a mesma sessão, sem pedir login de novo.
+window.addEventListener?.('storage',ev=>{if(ev.key===KEY)session=stored()});
+let refreshing=null;async function token(){if(!session)throw Error('Entre na sua conta.');if(session.expires_at<Date.now()/1000+60){const other=stored();if(other&&other.expires_at>session.expires_at)session=other}if(session.expires_at<Date.now()/1000+60){if(!refreshing)refreshing=auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(setSession).finally(()=>{refreshing=null});await refreshing}return session.access_token}
 async function request(path,options={},authenticated=true){const headers={apikey:config.supabaseKey,'Content-Type':'application/json',...options.headers};if(authenticated)headers.Authorization='Bearer '+await token();let response;try{response=await fetch(config.supabaseUrl+path,{...options,headers})}catch{throw Error('Sem conexão. Suas alterações não foram salvas; tente novamente.')}const value=await response.json().catch(()=>null);if(!response.ok){if(response.status===401)throw Error('Sessão expirada. Entre novamente.');throw Error(value?.message||value?.error_description||'Não foi possível concluir a operação.')}return value}
 async function auth(endpoint,body){return request('/auth/v1/'+endpoint,{method:'POST',body:JSON.stringify(body)},false)}
 export async function login(email,password){const data=await auth('token?grant_type=password',{email,password});setSession(data)}
