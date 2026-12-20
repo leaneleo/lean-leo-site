@@ -181,18 +181,57 @@ export function familySummary(data,payments,period){
 }
 export function familySeries(data,payments,year){return MONTHS.map((name,i)=>{const period=year+'-'+String(i+1).padStart(2,'0');return {name,period,...familySummary(data,payments,period)};});}
 
+// MD5 de "uuid:índice" em ASCII, sempre um único bloco.
+function batchHash(s){
+ const w=new Int32Array(16),rot=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+ for(let i=0;i<s.length;i++)w[i>>2]|=s.charCodeAt(i)<<((i%4)*8);
+ w[s.length>>2]|=128<<((s.length%4)*8);w[14]=s.length*8;
+ const init=[0x67452301,0xefcdab89,0x98badcfe,0x10325476];
+ let [a,b,c,d]=init;
+ for(let i=0;i<64;i++){
+  const f=i<16?(b&c)|(~b&d):i<32?(d&b)|(~d&c):i<48?b^c^d:c^(b|~d);
+  const g=(i<16?i:i<32?5*i+1:i<48?3*i+5:7*i)%16,r=rot[(i>>4)*4+i%4];
+  const x=(a+f+w[g]+Math.floor(Math.abs(Math.sin(i+1))*2**32))|0;
+  a=d;d=c;c=b;b=(b+((x<<r)|(x>>>(32-r))))|0;
+ }
+ return [a,b,c,d].map((v,i)=>[0,8,16,24].map(r=>((v+init[i])>>>r&255).toString(16).padStart(2,'0')).join('')).join('');
+}
+function orderedLessons(rows){
+ const ties=new Map(),cache=new Map();
+ rows.sort((a,b)=>a.day.localeCompare(b.day)||(a.created_at||'').localeCompare(b.created_at||''));
+ rows.forEach((v,i)=>{
+  const batch=v.source?.batch;
+  if(!batch||!v.request_id)return;
+  const key=[v.day,v.created_at,batch].join('|');
+  if(!ties.has(key))ties.set(key,[]);
+  ties.get(key).push(i);
+ });
+ // Só reocupa posições com índice conhecido, mesmo com lotes intercalados.
+ for(const slots of ties.values()){
+  if(slots.length<2)continue;
+  const batch=rows[slots[0]].source.batch;
+  if(!cache.has(batch)){
+   const indices=new Map();
+   for(let i=1;i<=30;i++)indices.set(batchHash(batch+':'+i),i);
+   cache.set(batch,indices);
+  }
+  const index=v=>cache.get(batch).get(v.request_id.replace(/-/g,''));
+  const known=slots.filter(i=>index(rows[i]));
+  const sorted=known.map(i=>rows[i]).sort((a,b)=>index(a)-index(b));
+  known.forEach((slot,i)=>rows[slot]=sorted[i]);
+ }
+ return rows;
+}
 // Aba "Mês": quem teve aula em cada dia do mês (nomes curtos), a partir das aulas registradas
 // e, nos meses fechados pelo Excel, da grade conferida.
 export function monthLessons({entries=[],clients=[],grid=null,bucket,month}){
  const name=id=>clients.find(c=>c.id===id)?.name||'Aluno',days={};
  const add=(d,n)=>{(days[d]??=[]);if(!days[d].includes(n))days[d].push(n);};
  if(grid)for(const r of grid)add(Number(r.day),String(r.label||'').trim()||'Aluno');
- else for(const v of entries){
-  if(v.bucket!==bucket||v.kind!=='aula'||v.status!=='confirmado'||v.archived||!v.day?.startsWith(month))continue;
+ else for(const v of orderedLessons(entries.filter(v=>v.bucket===bucket&&v.kind==='aula'&&v.status==='confirmado'&&!v.archived&&v.day?.startsWith(month)))){
   const ids=v.source?.participants?.length?v.source.participants:[v.client_id];
   for(const id of ids)add(Number(v.day.slice(8)),name(id));
  }
- for(const d in days)days[d].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  return days;
 }
 export const shortName=n=>{const p=String(n).trim().split(/\s+/);return p.length>1&&p[0].length<=3?p.slice(0,2).join(' '):p[0];};

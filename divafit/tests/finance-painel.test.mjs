@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {faturamento,annualSeries,saudacao,closingText,parseClassNames,weekDays,rateFor,onlineActivity,calculatorPeople,calculatorTap,knownGroupRate,configuredGroupRate,confirmedActivePeople} from '../finance-painel-data.js';
 test('painel: faturamento não duplica recebimento de aula nem juros do comprador',()=>{
@@ -52,9 +53,18 @@ test('Sábado entra na semana do Leonardo e a aba Mês junta os nomes por dia',a
  assert.deepEqual(m.weekDays('2026-12-18',6),['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19']);
  const clients=[{id:'a',name:'Maria Souza'},{id:'b',name:'Rafa'}];
  const entries=[{bucket:'leonardo',kind:'aula',status:'confirmado',day:'2026-12-19',source:{participants:['b','a']}},{bucket:'leonardo',kind:'aula',status:'cancelado',day:'2026-12-18',client_id:'a'},{bucket:'leandro',kind:'aula',status:'confirmado',day:'2026-12-19',client_id:'a'},{bucket:'leonardo',kind:'aula',status:'confirmado',day:'2026-11-19',client_id:'a'}];
- assert.deepEqual(m.monthLessons({entries,clients,bucket:'leonardo',month:'2026-12'}),{19:['Maria Souza','Rafa']});
- assert.deepEqual(m.monthLessons({grid:[{day:2,label:'Eliane'},{day:2,label:'Eliane'}],bucket:'leandro',month:'2026-11'}),{2:['Eliane']});
+ assert.deepEqual(m.monthLessons({entries,clients,bucket:'leonardo',month:'2026-12'}),{19:['Rafa','Maria Souza']});
+ assert.deepEqual(m.monthLessons({grid:[{day:2,label:'Eliane'},{day:2,label:'Ana'},{day:2,label:'Eliane'}],bucket:'leandro',month:'2026-11'}),{2:['Eliane','Ana']});
  assert.equal(m.shortName('Maria Souza'),'Maria');
  assert.equal(m.isVariableIncome('CDB BTG Pactual 100%cdi'),false);
  assert.equal(m.isVariableIncome('Ações Itaú'),true);
+});
+test('Mês preserva a ordem de registro e recupera índices de lote embaralhado',async()=>{
+ const {monthLessons}=await import('../finance-painel-data.js');
+ const batch='abcdef12-3456-7890-abcd-123456789abc',bucket='leandro';
+ const clients=['Zeca','Bia','Ana','Rui','Lia'].map((name,id)=>({id,name}));
+ const aula=(client_id,i)=>({client_id,bucket,day:'2026-12-19',kind:'aula',status:'confirmado',created_at:'2026-12-19T12:00:00Z',source:{batch},
+  request_id:createHash('md5').update(batch+':'+i).digest('hex').replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5')});
+ const entries=Object.freeze([aula(4,30),aula(2,31),aula(3,10),aula(1,2),{...aula(0,1),created_at:'2026-12-19T11:00:00Z'},aula(1,20)]);
+ assert.deepEqual(monthLessons({entries,clients,bucket,month:'2026-12'}),{19:['Zeca','Bia','Ana','Rui','Lia']});
 });

@@ -1,3 +1,5 @@
+## 2026-12-19 · Financeiro · A aba Mês mostra os nomes na ordem de registro das aulas.
+
 ## 2026-12-18 · Financeiro como tela inicial, aba Mês e limpeza do Controle
 
 - Login guardado no aparelho por até 30 dias sem uso (localStorage). Sair apaga na hora. Abas do navegador compartilham a mesma sessão.
