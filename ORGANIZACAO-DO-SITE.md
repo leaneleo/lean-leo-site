@@ -25,3 +25,7 @@ central de trabalho e materiais; o GitHub registra as versões publicadas.
 Documentos privados dos alunos não devem ser enviados ao repositório público.
 Uma cópia dos arquivos locais substituídos foi guardada na pasta de backup
 informada na entrega. Os demais materiais existentes foram preservados.
+
+## Seca&Empina • 20/12/2026
+
+Página de janeiro em `/secaempina/` com imagens locais, CTA de aquecimento e inscrição pública. Mantém as rotas anteriores. Atualizar fotos de grupo e avaliação quando recebidas.
