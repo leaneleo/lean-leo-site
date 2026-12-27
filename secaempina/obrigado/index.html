@@ -14,8 +14,12 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 
 .faixa{display:inline-block;background:#e8540f;color:#fff;padding:7px 14px;font-weight:700;margin:0}
 h1{font-size:clamp(2rem,7vw,2.8rem);line-height:1.15;letter-spacing:-.055em;margin:20px 0 14px}
 .cartao p.texto{font-size:1.08rem;color:#605951;margin:0 0 28px}
+.aviso{background:#fff1e9;border:2px solid #e8540f;border-radius:16px;padding:20px 18px;margin:0 0 28px;text-align:left}
+.aviso h2{font-size:1.25rem;line-height:1.3;letter-spacing:-.03em;margin:0 0 10px;color:#c54930}
+.aviso p{margin:0;font-size:1.05rem}
 .btn{display:block;padding:18px 16px;background:#c54930;color:#fff;font-weight:700;font-size:1.05rem;border-radius:7px;text-decoration:none;box-shadow:0 5px 0 #96331f}
 .btn:focus-visible{outline:3px solid #222;outline-offset:4px}
+@media(max-width:480px){header{padding:10px 20px}main{padding:14px 14px}.cartao{padding:20px 18px 26px}h1{font-size:1.65rem;margin:14px 0 8px}.cartao p.texto{font-size:1rem;margin-bottom:16px}.aviso{padding:16px;margin-bottom:18px}}
 </style>
 </head>
 <body>
@@ -23,7 +27,11 @@ h1{font-size:clamp(2rem,7vw,2.8rem);line-height:1.15;letter-spacing:-.055em;marg
 <main><div class="cartao">
 <p class="faixa">SECA&amp;EMPINA</p>
 <h1>Inscrição feita, gata!</h1>
-<p class="texto">Agora falta só um passo: entre no grupo do Seca&amp;Empina. É por lá que você recebe os avisos e o que precisa para começar no dia 04/01.</p>
+<p class="texto">Agora entre no grupo do Seca&amp;Empina. É por lá que tudo começa, no dia 04/01.</p>
+<div class="aviso">
+<h2>Entrou no grupo? Abra a descrição!</h2>
+<p>Toque no nome do grupo, no alto da conversa, e leia a descrição. Lá está o link para fazer a sua <strong>avaliação física e a anamnese</strong> (o questionário de saúde).</p>
+</div>
 <a class="btn" href="https://chat.whatsapp.com/D3bZ3It209C7FXC3MZnkyI">Entrar no grupo do desafio</a>
 </div></main>
 </body></html>
