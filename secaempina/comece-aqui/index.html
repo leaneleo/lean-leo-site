@@ -127,7 +127,7 @@ function draw(){
 const w=Math.floor(day/7),i=level.selectedIndex,r=plan.rows[21*i+day],num=day+1;
 el('intro').innerHTML=plan.intros[i];el('fase').innerHTML=plan.weeks[w];el('week').textContent='Semana '+(w+1)+' de 3';
 el('prev').disabled=w===0;el('next').disabled=w===2;
-el('days').innerHTML=Array.from({length:7},(_,j)=>{let idx=7*w+j,name=plan.rows[idx][0].split(' ')[0];return '<button aria-pressed="'+(idx===day)+'" data-d="'+idx+'">'+name+'<b>'+idx+1+'</b></button>'}).join('');
+el('days').innerHTML=Array.from({length:7},(_,j)=>{let idx=7*w+j,name=plan.rows[idx][0].split(' ')[0];return '<button aria-pressed="'+(idx===day)+'" data-d="'+idx+'">'+name+'<b>'+(idx+1)+'</b></button>'}).join('');
 let card=el('today'),guide=el('guide');guide.hidden=true;card.innerHTML='<h3>'+r[0]+'</h3>';
 function action(label,title,lines){
 let b=document.createElement('button');b.innerHTML='<small>'+label+'</small>'+title+' ›';card.append(b);b.onclick=()=>{guide.hidden=false;guide.innerHTML='<h3>'+title+'</h3>';for(let line of lines){let p=document.createElement('p');p.textContent=line;guide.append(p)}let link=document.createElement('a'),home=label.startsWith('Casa');link.href=home?'https://app.welltrainer.com.br/dashboard/trainee/produtos/prod_-cc0BKoJ-0':'https://app.welltrainer.com.br/dashboard/trainee/treinos';link.target='_blank';link.rel='noopener noreferrer';link.textContent=home?'Abra a Aula '+String(num).padStart(2,'0')+' no Seca&Empina':'Abrir Meus treinos';guide.append(link);guide.scrollIntoView({block:'nearest'})}}
